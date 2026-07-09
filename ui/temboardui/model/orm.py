@@ -12,6 +12,7 @@ from temboardtoolkit.utils import utcnow
 
 from temboardui.crypto import hash_password, ph
 
+from ..acl import TRN
 from ..version import __version__
 from . import QUERIES
 
@@ -69,6 +70,18 @@ class ApiKey(Model):
     @property
     def expired(self):
         return self.edate < utcnow()
+
+    @property
+    def trn(self):
+        return TRN("core", "apikey", str(self.id))
+
+    @property
+    def role_trns(self):
+        return self.trn.parents
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
 
 
 class Plugin(Model):
@@ -221,6 +234,22 @@ class Role(Model):
             .columns(Instance.__mapper__.c.values())
         )
 
+    @property
+    def trn(self):
+        return TRN("core", "user", self.role_name)
+
+    @property
+    def role_trns(self):
+        trns = set()
+        trns.update(self.trn.parents)
+        for g in self.groups:
+            trns.update(g.trn.parents)
+        return list(trns)
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
+
 
 class StubRole:
     # Fake object for roles not in database.
@@ -279,6 +308,14 @@ class Group(Model):
         return text(QUERIES["group-delete-membership"]).bindparams(
             group=name, role=username
         )
+
+    @property
+    def trn(self):
+        return TRN("core", "group", self.name)
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
 
 
 class Environment(Model):
@@ -350,6 +387,14 @@ class Environment(Model):
             color=self.color,
             dba_group=self.dba_group.name,
         )
+
+    @property
+    def trn(self):
+        return TRN("core", "environment", self.name)
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
 
 
 class Instance(Model):
@@ -575,6 +620,18 @@ class Instance(Model):
         logger.info("Detected discover data changes.")
         logger.debug("New etag. old=%s new=%s", self.discover_etag, etag)
         return True
+
+    @property
+    def trn(self):
+        return TRN(
+            "core",
+            "instance",
+            f"{self.environment.name}/{self.agent_address}:{self.agent_port}",
+        )
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
 
 
 class LoginFailureKind(enum.Enum):
