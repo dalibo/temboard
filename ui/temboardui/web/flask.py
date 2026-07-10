@@ -92,6 +92,7 @@ def create_app(temboard_app):
     APIKeyMiddleware(app)
     UserMiddleware(app)
     AuthenticationMiddleware(app)
+    InstanceMiddleware(app)
     app.register_error_handler(Exception, error_handler)
 
     # unsafe-eval is for jquery. unsafe-inline because we have
@@ -126,11 +127,9 @@ def finalize_app():
     # outside requests, e.g. in background workers.
     app_ctx.url_adapter = app.create_url_adapter(None)
 
-    # This middleware registers instance_proxy blueprint, loads g.instance
-    # object and provides helpers in app.instance. instance is loaded only for
-    # instance_proxy blueprint. instance_proxy must be registered after plugins
-    # loading.
-    InstanceMiddleware(app)
+    # instance_routes and instance_proxy must be registered after plugins loading.
+    app.register_blueprint(instance_proxy)
+    app.register_blueprint(instance_routes)
 
     if current_app.temboard.debug:
         # Use file-based session storage in dev mode to avoid losing sessions
@@ -346,8 +345,7 @@ class UserMiddleware:
 
 class InstanceMiddleware:
     # Flask extension providing instance helpers to view, setting up
-    # instance_proxy middleware. Must be initialize once instance_proxy has its
-    # routes.
+    # instance_proxy middleware.
 
     # Instance routes that don't belong to any plugin
     CORE_ENDPOINTS = frozenset(
@@ -361,11 +359,8 @@ class InstanceMiddleware:
 
     def init_app(self, app):
         app.instance = self
-        app.register_blueprint(instance_proxy)
-        app.register_blueprint(instance_routes)
-        brf = app.before_request_funcs
-        brf[instance_proxy.name] = [self.load_instance_before_request]
-        brf[instance_routes.name] = [self.load_instance_before_request]
+
+        app.before_request(self.load_instance_before_request)
         self.assert_plugins_declared(app)
 
         @app.teardown_request
@@ -396,6 +391,11 @@ class InstanceMiddleware:
             )
 
     def load_instance_before_request(self):
+        # instance is loaded only for
+        # instance_routes and instance_proxy blueprint
+        if request.blueprint not in ["instance_proxy", "instance_routes"]:
+            return
+
         address = request.view_args.pop("address")
         port = request.view_args.pop("port")
 
