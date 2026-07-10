@@ -13,7 +13,6 @@ def get_metrics():
 
 
 @current_app.route("/json/prometheus/targets")
-@apikey_allowed
 def get_prometheus_targets():
     # Prometheus HTTP service discovery. Each agent metrics endpoint is
     # scraped through temBoard UI proxy, hence the target is temBoard UI
