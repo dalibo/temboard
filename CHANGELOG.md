@@ -8,6 +8,8 @@ Ensure you use consistent title format.
 ## Unreleased
 
 - Remove bullseye support.
+- In the instance-has-DBA query, replace SELECT COUNT(1) with SELECT 1.
+  COUNT() returns a row even if the user does not have DBA privileges.
 
 
 ## 10.0.0
