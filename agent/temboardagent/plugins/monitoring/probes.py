@@ -909,4 +909,4 @@ FROM (
 ) AS ibloat
 WHERE schemaname !~ '^pg_temp'
 AND schemaname !~ '^pg_toast';
-""" % (INDEX_BTREE_BLOAT_SQL)  # noqa
+""" % (INDEX_BTREE_BLOAT_SQL.replace("%%", "%"))  # noqa

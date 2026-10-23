@@ -10,6 +10,8 @@ Ensure you use consistent title format.
 - Remove bullseye support.
 - In the instance-has-DBA query, replace SELECT COUNT(1) with SELECT 1.
   COUNT() returns a row even if the user does not have DBA privileges.
+- Queries in the maintenance plugin have been modified to avoid SQL injection possibly
+  leading to remote code execution.
 
 
 ## 10.0.0
