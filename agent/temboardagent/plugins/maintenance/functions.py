@@ -2,6 +2,7 @@ import hashlib
 import logging
 from datetime import datetime, timedelta
 
+import psycopg2
 from bottle import HTTPError
 from temboardtoolkit import taskmanager
 
@@ -34,8 +35,8 @@ FROM (
   FROM (
     SELECT
       ( 4 + tpl_hdr_size + tpl_data_size + (2*ma)
-        - CASE WHEN tpl_hdr_size%ma = 0 THEN ma ELSE tpl_hdr_size%ma END
-        - CASE WHEN ceil(tpl_data_size)::int%ma = 0 THEN ma ELSE ceil(tpl_data_size)::int%ma END
+        - CASE WHEN tpl_hdr_size %% ma = 0 THEN ma ELSE tpl_hdr_size %% ma END
+        - CASE WHEN ceil(tpl_data_size)::int %% ma = 0 THEN ma ELSE ceil(tpl_data_size)::int %% ma END
       ) AS tpl_size, bs - page_hdr AS size_per_block, (heappages + toastpages) AS tblpages, heappages,
       toastpages, reltuples, toasttuples, bs, page_hdr, tblid, schemaname, tblname, fillfactor, is_na
     FROM (
@@ -100,13 +101,13 @@ FROM (
       SELECT maxalign, bs, nspname, tblname, idxname, reltuples, relpages, idxoid, fillfactor,
             ( index_tuple_hdr_bm +
                 maxalign - CASE -- Add padding to the index tuple header to align on MAXALIGN
-                  WHEN index_tuple_hdr_bm%maxalign = 0 THEN maxalign
-                  ELSE index_tuple_hdr_bm%maxalign
+                  WHEN index_tuple_hdr_bm %% maxalign = 0 THEN maxalign
+                  ELSE index_tuple_hdr_bm %% maxalign
                 END
               + nulldatawidth + maxalign - CASE -- Add padding to the data to align on MAXALIGN
                   WHEN nulldatawidth = 0 THEN 0
-                  WHEN nulldatawidth::integer%maxalign = 0 THEN maxalign
-                  ELSE nulldatawidth::integer%maxalign
+                  WHEN nulldatawidth::integer %% maxalign = 0 THEN maxalign
+                  ELSE nulldatawidth::integer %% maxalign
                 END
             )::numeric AS nulldatahdrwidth, pagehdr, pageopqdata, is_na
             -- , index_tuple_hdr_bm, nulldatawidth -- (DEBUG INFO)
@@ -164,7 +165,7 @@ ORDER BY nspname, tblname, idxname
 """  # noqa
 
 
-SCHEMAS_SQL = """
+SCHEMAS_SQL = f"""
 SELECT n.nspname AS "name",
        COALESCE(schema_size, 0) AS total_bytes,
        pg_size_pretty(schema_size) AS total_size,
@@ -213,28 +214,23 @@ ON indexes.schemaname = n.nspname
 LEFT JOIN (
   SELECT SUM(bloat_size) AS bloat_size,
          schemaname
-  FROM (
-    {}
-  ) AS a
+  FROM ({TABLE_BLOAT_SQL}) AS a
   GROUP BY schemaname
 ) AS tbloat
 ON tbloat.schemaname = n.nspname
 LEFT JOIN (
   SELECT SUM(bloat_size) AS bloat_size,
          schemaname
-  FROM (
-    {}
-  ) AS a
+  FROM ({INDEX_BTREE_BLOAT_SQL}) AS a
   GROUP BY schemaname
 ) AS ibloat
 ON ibloat.schemaname = n.nspname
 WHERE n.nspname !~ '^pg_temp'
 AND n.nspname !~ '^pg_toast'
-""".format(TABLE_BLOAT_SQL, INDEX_BTREE_BLOAT_SQL)  # noqa
+"""
 
 
-INDEXES_SQL = (
-    """
+INDEXES_SQL = f"""
 SELECT i.tablename AS tablename,
        i.indexname AS name,
        tablespace,
@@ -263,22 +259,19 @@ ON x.indexrelid = psai.indexrelid
 JOIN pg_am am
 ON am.oid = c.relam
 JOIN (
-    WITH qq AS (
-    """
-    + INDEX_BTREE_BLOAT_SQL
-    + """
-    ) SELECT * FROM qq
+    WITH qq AS ({INDEX_BTREE_BLOAT_SQL}) SELECT * FROM qq
 ) AS ibloat
 ON ibloat.schemaname = i.schemaname AND ibloat.tblname = i.tablename AND ibloat.idxname = i.indexname
-WHERE i.schemaname = '{schema}'
-{table_filter}
+WHERE i.schemaname = %(schema)s
+AND (
+  i.tablename = %(table)s OR %(table)s IS NULL
+)
 ORDER BY 1,2
-"""
-)  # noqa
+"""  # noqa
 
 
 def get_instance(conn):
-    return conn.query("""\
+    return conn.query("""
     SELECT SUM(pg_database_size(datname)) AS total_bytes,
         pg_size_pretty(SUM(pg_database_size(datname))) AS total_size
     FROM pg_database
@@ -288,7 +281,7 @@ def get_instance(conn):
 
 def get_databases(conn):
     return list(
-        conn.query("""\
+        conn.query("""
     SELECT datname,
         pg_database_size(datname) AS total_bytes,
         pg_size_pretty(pg_database_size(datname)) AS total_size
@@ -299,7 +292,7 @@ def get_databases(conn):
 
 
 def get_database_size(conn):
-    return conn.queryone("""\
+    return conn.queryone("""
     SELECT pg_size_pretty(pg_database_size(current_database())) AS total_size,
         pg_database_size(current_database()) AS total_bytes
     """)
@@ -307,7 +300,7 @@ def get_database_size(conn):
 
 def get_database(conn):
     return conn.queryone(
-        """
+        f"""
     SELECT SUM(n_tables) AS n_tables,
         SUM(tables_bytes) as tables_bytes,
         pg_size_pretty(SUM(tables_bytes)) AS tables_size,
@@ -320,26 +313,27 @@ def get_database(conn):
         pg_size_pretty(SUM(indexes_bloat_bytes)::bigint) AS indexes_bloat_size,
         SUM(toast_bytes) AS toast_bytes,
         pg_size_pretty(SUM(toast_bytes)::bigint) AS toast_size
-    FROM (%s) a"""
-        % SCHEMAS_SQL
+    FROM ({SCHEMAS_SQL}) a""",
+        {},
     )
 
 
 def get_schemas(conn):
-    return list(conn.query(SCHEMAS_SQL))
+    return list(conn.query(SCHEMAS_SQL, {}))
 
 
 def get_schema(conn, schema):
     rows = conn.query(
-        """\
+        """
     SELECT pg_size_pretty(bytes) AS size,  COALESCE(bytes, 0) as total_bytes
     FROM (
         SELECT schemaname, SUM(pg_total_relation_size(quote_ident(schemaname) || '.' || quote_ident(tablename)))::BIGINT AS bytes
         FROM pg_tables
         GROUP BY schemaname
     ) a
-    WHERE schemaname = '{schema}'
-    """.format(schema=schema)  # noqa
+    WHERE schemaname = %(schema)s
+    """,
+        {"schema": schema},  # noqa
     )
     try:
         return next(rows)
@@ -349,8 +343,7 @@ def get_schema(conn, schema):
 
 def get_tables(conn, schema):
     # taken from https://wiki.postgresql.org/wiki/Disk_Usage
-    query = (
-        """
+    query = f"""
 SELECT table_name AS name,
        total_bytes,
        index_bytes,
@@ -386,51 +379,33 @@ LEFT JOIN (
   GROUP BY tablename
 ) AS indexes
 ON indexes.tablename = table_name
-JOIN (
-  """
-        + TABLE_BLOAT_SQL
-        + """
-) AS tbloat
+JOIN ({TABLE_BLOAT_SQL}) AS tbloat
 ON tbloat.schemaname = table_schema AND tbloat.tblname = table_name
 LEFT JOIN (
   SELECT SUM(bloat_size) AS bloat_size,
          schemaname,
          tblname
-  FROM (
-    """
-        + INDEX_BTREE_BLOAT_SQL
-        + """
-  ) AS a
+  FROM ({INDEX_BTREE_BLOAT_SQL}) AS a
   GROUP BY schemaname, tblname
 ) AS ibloat
 ON ibloat.schemaname = table_schema AND ibloat.tblname = table_name
-WHERE table_schema = '{schema}';
-    """
-    )  # noqa
-    return {"tables": list(conn.query(query.format(schema=schema)))}
+WHERE table_schema = %(schema)s;
+    """  # noqa
+    return {"tables": list(conn.query(query, {"schema": schema}))}
 
 
 def get_schema_indexes(conn, schema):
-    return {
-        "indexes": list(conn.query(INDEXES_SQL.format(schema=schema, table_filter="")))
-    }
+    return {"indexes": list(conn.query(INDEXES_SQL, {"schema": schema, "table": None}))}
 
 
 def get_table_indexes(conn, schema, table):
     return {
-        "indexes": list(
-            conn.query(
-                INDEXES_SQL.format(
-                    schema=schema, table_filter="AND i.tablename = '%s'" % table
-                )
-            )
-        )
+        "indexes": list(conn.query(INDEXES_SQL, {"schema": schema, "table": table}))
     }
 
 
 def get_table(conn, schema, table):
-    query = (
-        """
+    query = f"""
 SELECT table_name AS name,
        total_bytes,
        index_bytes,
@@ -461,38 +436,29 @@ FROM (
     WHERE relkind = 'r'
   ) a
 ) a
-JOIN (
-  """
-        + TABLE_BLOAT_SQL
-        + """
-) AS tbloat
+JOIN ({TABLE_BLOAT_SQL}) AS tbloat
 ON tbloat.schemaname = table_schema AND tbloat.tblname = table_name
 LEFT JOIN (
   SELECT SUM(bloat_size) AS bloat_size,
          schemaname,
          tblname
-  FROM (
-    """
-        + INDEX_BTREE_BLOAT_SQL
-        + """
-  ) AS a
+  FROM ({INDEX_BTREE_BLOAT_SQL}) AS a
   GROUP BY schemaname, tblname
 ) AS ibloat
 ON ibloat.schemaname = table_schema AND ibloat.tblname = table_name
 JOIN pg_stat_all_tables
 ON relname = table_name
-WHERE table_schema = '{schema}'
-AND table_name = '{table}';
+WHERE table_schema = %(schema)s
+AND table_name = %(table)s;
     """
-    )
-    return dict(conn.queryone(query.format(schema=schema, table=table)))
+    return dict(conn.queryone(query, {"schema": schema, "table": table}))
 
 
 def check_table_exists(conn, schema, table):
     # Check that the specified table exists in schema
     rows = conn.query(
-        "SELECT 1 FROM pg_tables WHERE tablename = '{table}' AND "
-        "schemaname = '{schema}'".format(table=table, schema=schema)
+        "SELECT 1 FROM pg_tables WHERE tablename = %(table)s AND schemaname = %(schema)s",
+        {"table": table, "schema": schema},
     )
     if not list(rows):
         raise UserError(f"Table {schema}.{table} not found")
@@ -501,8 +467,8 @@ def check_table_exists(conn, schema, table):
 def check_index_exists(conn, schema, index):
     # Check that the specified table exists in schema
     rows = conn.query(
-        "SELECT 1 FROM pg_indexes WHERE indexname = '{index}' AND "
-        "schemaname = '{schema}'".format(index=index, schema=schema)
+        "SELECT 1 FROM pg_indexes WHERE indexname = %(index)s AND schemaname = %(schema)s",
+        {"index": index, "schema": schema},
     )
     if not list(rows):
         raise UserError(f"Index {schema}.{index} not found")
@@ -601,12 +567,19 @@ def vacuum(conn, dbname, mode, schema=None, table=None):
     q += " (%s) " % mode.upper() if mode else ""
 
     if schema and table:
-        q += f" {schema}.{table}"
+        q += " {}.{}"
+
+    sql = psycopg2.sql.SQL(q)
+
+    if schema and table:
+        sql = sql.format(
+            psycopg2.sql.Identifier(schema), psycopg2.sql.Identifier(table)
+        )
 
     try:
         # Try to execute the statement
         logger.info(f"Running SQL on DB {dbname}: {q}")
-        conn.execute(q)
+        conn.execute(sql)
         logger.info("VACCUM done.")
     except Exception as e:
         logger.exception(str(e))
@@ -703,12 +676,18 @@ def analyze(conn, dbname, schema=None, table=None):
     # Build the SQL query
     q = "ANALYZE"
     if schema and table:
-        q += f" {schema}.{table}"
+        q += " {}.{}"
+
+    sql = psycopg2.sql.SQL(q)
+    if schema and table:
+        sql = sql.format(
+            psycopg2.sql.Identifier(schema), psycopg2.sql.Identifier(table)
+        )
 
     try:
         # Try to execute the statement
         logger.info(f"Running SQL on DB {dbname}: {q}")
-        conn.execute(q)
+        conn.execute(sql)
         logger.info("ANALYZE done.")
     except Exception as e:
         logger.exception(str(e))
@@ -746,25 +725,30 @@ def reindex(conn, dbname, schema, table, index):
         check_table_exists(conn, schema, table)
 
     # Build the SQL query
-    q = "REINDEX"
     if table:
         element = f"{schema}.{table}"
-        q += f" TABLE {element}"
+        sql = psycopg2.sql.SQL("REINDEX TABLE {}.{}").format(
+            psycopg2.sql.Identifier(schema), psycopg2.sql.Identifier(table)
+        )
     elif index:
         element = f"{schema}.{index}"
-        q += f" INDEX {element}"
+        sql = psycopg2.sql.SQL("REINDEX INDEX {}.{}").format(
+            psycopg2.sql.Identifier(schema), psycopg2.sql.Identifier(index)
+        )
     else:
         element = f"{dbname}"
-        q += f" DATABASE {element}"
+        sql = psycopg2.sql.SQL("REINDEX DATABASE {}").format(
+            psycopg2.sql.Identifier(dbname)
+        )
 
     try:
         # Try to execute the statement
-        logger.debug(f"Running SQL on DB {dbname}: {q}")
-        conn.execute(q)
+        logger.debug(f"Running SQL on DB {dbname}: {sql}")
+        conn.execute(sql)
         logger.debug("reindex done.")
     except Exception as e:
         logger.exception(str(e))
-        logger.error("Unable to execute SQL: %s" % q)
+        logger.error("Unable to execute SQL: %s" % sql)
         raise UserError("Unable to run reindex on %s" % (element))
 
 
