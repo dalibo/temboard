@@ -42,6 +42,13 @@ def test_search(browse_pgconf, browser):
     browser.select("#buttonResetSearch").click()
     assert not browser.select("#inputSearchSettings").get_attribute("value")
 
+    browser.select("#inputSearchSettings").send_keys("xxx'")
+    browser.select("#buttonSearchSettings").click()
+    # Ensure no 500 error occurred
+    browser.absent(".main .alert.alert-danger")
+    # Ensure no categories match
+    browser.absent(".main .card")
+
 
 def test_boolean(browse_pgconf, browser, psql):
     param = "check_function_bodies"

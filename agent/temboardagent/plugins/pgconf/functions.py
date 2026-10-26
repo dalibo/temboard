@@ -5,7 +5,7 @@ def get_settings_categories(conn):
     return {
         "categories": [
             row["category"]
-            for row in conn.query("""\
+            for row in conn.query("""
     SELECT DISTINCT(category) FROM pg_settings ORDER BY category
     """)
         ]
@@ -18,14 +18,15 @@ def get_setting(conn, name):
 
 def get_settings(conn, category=None, search=None):
     where = ""
+    params = {}
     if search:
-        where = dedent("""\
-        WHERE name ILIKE '%{0}%'
-         OR short_desc ILIKE '%{0}%'
-         OR extra_desc ILIKE '%{0}%'
-        """).format(search)
-    query = (
-        dedent("""\
+        where = dedent("""
+        WHERE name ILIKE %(search)s
+         OR short_desc ILIKE %(search)s
+         OR extra_desc ILIKE %(search)s
+        """)
+        params = {"search": f"%{search}%"}
+    query = dedent(f"""
     SELECT
       name,
       setting,
@@ -38,14 +39,12 @@ def get_settings(conn, category=None, search=None):
       boot_val, reset_val,
       pending_restart
     FROM pg_settings
-    %s
+    {where}
     ORDER BY category, name
     """)
-        % where
-    )
 
     ret = {}
-    for row in conn.query(query):
+    for row in conn.query(query, params):
         if category and category != row["category"]:
             continue
 
