@@ -75,4 +75,14 @@ createApp({
       document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => new Tooltip(el));
     });
   },
+  methods: {
+    openEditDialog(event) {
+      const dataset = event.currentTarget.dataset;
+      this.$refs.update_modal.open(dataset.agentAddress, dataset.agentPort);
+    },
+    openDeleteDialog(event) {
+      const dataset = event.currentTarget.dataset;
+      this.$refs.delete_modal.open(`/json/instances/${dataset.agentAddress}/${dataset.agentPort}`);
+    },
+  },
 }).mount("#vue-app");
