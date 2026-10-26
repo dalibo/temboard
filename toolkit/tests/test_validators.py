@@ -135,3 +135,8 @@ def test_fqdn():
     for host in invalid_hostname:
         with pytest.raises(ValueError):
             v.fqdn(host)
+
+
+def test_hostname():
+    for host in ("localhost", "db01.example.com", "127.0.0.1", "2001:db8::1"):
+        assert v.hostname(host) == host

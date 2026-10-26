@@ -15,6 +15,7 @@ Ensure you use consistent title format.
 - Restrict POST request on /json/instances to admin users.
 - Use parameterized queries instead of string formatting in pgconf plugin.
 - Avoid XSS through code execution via instance name.
+- Forbid invalid hostname in instance creation.
 
 
 ## 10.0.0
