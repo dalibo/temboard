@@ -83,6 +83,7 @@ def delete_environment(name):
 
 
 @current_app.route("/json/instances", methods=["POST"])
+@admin_required
 @transaction
 def post_instance():
     j = flask.request.json
