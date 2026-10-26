@@ -8,6 +8,7 @@
 #
 # A validator is idempotent. It must accepts what it returns.
 
+import ipaddress
 import json
 import logging
 import os.path
@@ -28,6 +29,20 @@ _address_re = re.compile(
 def address(raw):
     if not _address_re.match(raw):
         raise ValueError("invalid address")
+    return raw
+
+
+def hostname(raw):
+    if not isinstance(raw, str) or not raw or "/" in raw:
+        raise ValueError("invalid hostname")
+
+    try:
+        ipaddress.ip_address(raw)
+    except ValueError:
+        try:
+            fqdn(raw)
+        except ValueError:
+            raise ValueError("invalid hostname") from None
     return raw
 
 
