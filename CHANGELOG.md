@@ -12,6 +12,7 @@ Ensure you use consistent title format.
   COUNT() returns a row even if the user does not have DBA privileges.
 - Queries in the maintenance plugin have been modified to avoid SQL injection possibly
   leading to remote code execution.
+- Restrict POST request on /json/instances to admin users.
 
 
 ## 10.0.0
