@@ -90,12 +90,16 @@ def post_instance():
     environment = (
         orm.Environment.get(j["environment"]).with_session(g.db_session).first()
     )
+
+    with validating():
+        agent_address = validators.hostname(j["agent_address"])
+
     if environment is None:
         flask.abort(400, "Unknown environment")
     try:
         instance = (
             orm.Instance.insert(
-                agent_address=j["agent_address"],
+                agent_address=agent_address,
                 agent_port=j["agent_port"],
                 discover=j["discover"],
                 discover_etag=j["discover_etag"],
