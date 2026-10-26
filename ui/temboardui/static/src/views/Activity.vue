@@ -339,7 +339,7 @@ function reset() {
           v-model:sort-by="sortBy"
         >
           <template v-slot:cell()="data">
-            <span v-html="data.value" :class="{ 'text-danger fw-bold': data.value == 'Y' }"></span>
+            <span :class="{ 'text-danger fw-bold': data.value == 'Y' }">{{ data.value }}</span>
           </template>
           <template v-slot:cell(check)="row">
             <input
@@ -366,7 +366,7 @@ function reset() {
             </div>
           </template>
           <template v-slot:cell(state)="data">
-            <span :title="data.value" v-html="truncateState(data.value)"></span>
+            <span :title="data.value">{{ truncateState(data.value) }}</span>
           </template>
         </BTable>
         <p class="text-center text-body-secondary">Showing 300 longest queries.</p>
