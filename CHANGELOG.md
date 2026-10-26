@@ -13,6 +13,7 @@ Ensure you use consistent title format.
 - Queries in the maintenance plugin have been modified to avoid SQL injection possibly
   leading to remote code execution.
 - Restrict POST request on /json/instances to admin users.
+- Use parameterized queries instead of string formatting in pgconf plugin.
 
 
 ## 10.0.0
