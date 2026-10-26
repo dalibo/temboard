@@ -503,7 +503,7 @@ function onFromToUpdate(from_, to_) {
         </BCard>
       </template>
       <template v-slot:cell()="data">
-        <span v-html="data.value"></span>
+        <span>{{ data.value }}</span>
       </template>
       <template v-slot:empty="scope">
         <div class="text-center">
