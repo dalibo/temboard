@@ -71,16 +71,20 @@
               class="btn btn-outline-secondary btn-sm buttonEdit m-1"
               data-bs-toggle="tooltip"
               data-bs-placement="bottom"
+              data-agent-address="{{instance.agent_address}}"
+              data-agent-port="{{instance.agent_port}}"
               title="Edit"
-              v-on:click.prevent="$refs.update_modal.open('{{instance.agent_address}}', {{instance.agent_port}})"
+              v-on:click.prevent="openEditDialog($event)"
             ><i class="fa-solid fa-pen-to-square"></i></button>
             <button
               type="button"
               class="btn btn-outline-secondary btn-sm buttonDelete m-1"
               data-bs-toggle="tooltip"
               data-bs-placement="bottom"
+              data-agent-address="{{instance.agent_address}}"
+              data-agent-port="{{instance.agent_port}}"
               title="Delete"
-              v-on:click.prevent="$refs.delete_modal.open('/json/instances/{{instance.agent_address}}/{{instance.agent_port}}')"
+              v-on:click.prevent="openDeleteDialog($event)"
             ><i class="fa-solid fa-trash"></i></button>
           </td>
         </tr>
