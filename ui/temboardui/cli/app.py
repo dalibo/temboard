@@ -227,7 +227,11 @@ def finalize_tornado_app(tornado_app, config):
             (
                 r"/.*",
                 tornado.web.FallbackHandler,
-                {"fallback": WSGIContainer(flask_app.wsgi_app)},
+                {
+                    "fallback": WSGIContainer(
+                        flask_app.wsgi_app, executor=tornado_app.executor
+                    )
+                },
             )
         ]
     )
