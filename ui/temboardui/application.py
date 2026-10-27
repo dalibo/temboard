@@ -41,14 +41,10 @@ def get_role_by_auth(session, role_name, role_password):
             .one()
         )
         if role.role_password != str(role_password):
-            raise TemboardUIError(
-                400, "Wrong user/password: %s/%s" % (role_name, role_password)
-            )
+            raise TemboardUIError(400, f"Wrong user/password for user {role_name}")
         return role
     except NoResultFound:
-        raise TemboardUIError(
-            400, "Wrong user/password: %s/%s" % (role_name, role_password)
-        )
+        raise TemboardUIError(400, f"Wrong user/password for user {role_name}")
 
 
 def hash_password(username, password):
