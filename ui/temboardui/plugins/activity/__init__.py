@@ -1,7 +1,7 @@
 from flask import current_app, jsonify
 from flask import render_template as flask_render_template
 
-from ...web.flask import instance_proxy, instance_routes
+from ...web.flask import instance_proxy, instance_routes, plugin_name
 
 
 class ActivityPlugin:
@@ -9,17 +9,18 @@ class ActivityPlugin:
         self.app = app
 
     def load(self):
-        instance_proxy.generic_proxy("/activity/kill", method="POST")
+        instance_proxy.generic_proxy("/activity/kill", method="POST", plugin="activity")
 
 
 @instance_routes.route("/activity")
+@plugin_name("activity")
 def activity():
-    current_app.instance.check_active_plugin("activity")
     current_app.instance.fetch_status()
     return flask_render_template("activity.html", plugin="activity")
 
 
 @instance_proxy.route("/activity")
+@plugin_name("activity")
 def activity_proxy():
     # DEPRECATED: move to new agent endpoints for activity.
     return jsonify(

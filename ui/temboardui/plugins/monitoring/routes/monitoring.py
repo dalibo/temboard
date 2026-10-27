@@ -2,7 +2,7 @@ import logging
 
 from flask import abort, current_app, g, render_template, request
 
-from ....web.flask import csvify, instance_routes
+from ....web.flask import csvify, instance_routes, plugin_name
 from ..chartdata import get_metric_data_csv, get_unavailability_csv
 from .params import get_request_ids, parse_start_end
 
@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 @instance_routes.route("/monitoring")
+@plugin_name("monitoring")
 def index():
     current_app.instance.check_active_plugin("monitoring")
     current_app.instance.fetch_status()
@@ -23,6 +24,7 @@ def index():
 
 
 @instance_routes.route("/monitoring/unavailability")
+@plugin_name("monitoring")
 def unavailability():
     try:
         host_id, instance_id = get_request_ids()
@@ -36,6 +38,7 @@ def unavailability():
 
 
 @instance_routes.route(r"/monitoring/data/<metric_name>")
+@plugin_name("monitoring")
 def data_metric(metric_name):
     key = request.args.get("key")
     try:

@@ -7,4 +7,4 @@ class DashboardPlugin:
 
     def load(self):
         __import__(__name__ + ".routes")
-        instance_proxy.generic_proxy("/dashboard")
+        instance_proxy.generic_proxy("/dashboard", plugin="dashboard")

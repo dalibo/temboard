@@ -3,15 +3,14 @@ import logging
 from flask import current_app, render_template
 
 from ...agentclient import TemboardAgentClient
-from ...web.flask import instance_routes
+from ...web.flask import instance_routes, plugin_name
 
 logger = logging.getLogger(__name__)
 
 
 @instance_routes.route("/dashboard")
+@plugin_name("dashboard")
 def dashboard():
-    current_app.instance.check_active_plugin("dashboard")
-
     try:
         config = current_app.instance.request("/dashboard/config").json()
     except TemboardAgentClient.Error as e:
