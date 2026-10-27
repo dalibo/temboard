@@ -7,8 +7,14 @@ class PGConfPlugin:
 
     def load(self):
         __import__(__name__ + ".routes")
-        instance_proxy.generic_proxy("/pgconf/configuration")
-        instance_proxy.generic_proxy("/pgconf/configuration", method="POST")
-        instance_proxy.generic_proxy("/pgconf/configuration/categories")
-        instance_proxy.generic_proxy("/pgconf/configuration/status")
-        instance_proxy.generic_proxy("/pgconf/configuration/category/<path:category>")
+        instance_proxy.generic_proxy("/pgconf/configuration", plugin="pgconf")
+        instance_proxy.generic_proxy(
+            "/pgconf/configuration", method="POST", plugin="pgconf"
+        )
+        instance_proxy.generic_proxy(
+            "/pgconf/configuration/categories", plugin="pgconf"
+        )
+        instance_proxy.generic_proxy("/pgconf/configuration/status", plugin="pgconf")
+        instance_proxy.generic_proxy(
+            "/pgconf/configuration/category/<path:category>", plugin="pgconf"
+        )

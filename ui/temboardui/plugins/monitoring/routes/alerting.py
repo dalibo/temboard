@@ -7,7 +7,7 @@ from flask import abort, current_app, g, json, jsonify, render_template, request
 
 from temboardui.plugins.monitoring.model.orm import Check, CheckState
 
-from ....web.flask import instance_routes
+from ....web.flask import instance_routes, plugin_name
 from ..alerting import check_specs, check_state_detail, checks_info
 from .params import get_request_ids, parse_start_end
 
@@ -33,6 +33,7 @@ def sql_json_query(request, query, *args):
 
 
 @instance_routes.route(r"/alerting/alerts.json")
+@plugin_name("monitoring")
 def alerting_alerts():
     try:
         host_id, instance_id = get_request_ids()
@@ -59,6 +60,7 @@ def alerting_alerts():
 
 
 @instance_routes.route(r"/alerting")
+@plugin_name("monitoring")
 def alerting_index():
     current_app.instance.fetch_status()
     return render_template(
@@ -70,6 +72,7 @@ def alerting_index():
 
 
 @instance_routes.route("/alerting/checks.json", methods=["GET", "POST"])
+@plugin_name("monitoring")
 def alerting_checks():
     try:
         host_id, instance_id = get_request_ids()
@@ -153,6 +156,7 @@ def alerting_checks():
 
 
 @instance_routes.route(r"/alerting/<name>")
+@plugin_name("monitoring")
 def alerting_check(name):
     host_id, instance_id = get_request_ids()
     query = dedent("""\
@@ -179,6 +183,7 @@ def alerting_check(name):
 
 
 @instance_routes.route(r"/alerting/check_changes/<name>.json")
+@plugin_name("monitoring")
 def alerting_check_changes(name):
     host_id, instance_id = get_request_ids()
     start, end = parse_start_end()
@@ -200,6 +205,7 @@ def alerting_check_changes(name):
 
 
 @instance_routes.route(r"/alerting/state_changes/<name>.json")
+@plugin_name("monitoring")
 def alerting_state_changes(name):
     host_id, instance_id = get_request_ids()
     start, end = parse_start_end()
@@ -225,6 +231,7 @@ def alerting_state_changes(name):
 
 
 @instance_routes.route(r"/alerting/states/<name>.json")
+@plugin_name("monitoring")
 def alerting_states(name):
     host_id, instance_id = get_request_ids()
     if name not in check_specs:

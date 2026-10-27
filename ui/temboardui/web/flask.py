@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 
 class InstanceProxyBlueprint(Blueprint):
     # Pass-through implementation for /proxy/address/port/…
-    def generic_proxy(self, url, method="GET"):
+    def generic_proxy(self, url, method="GET", plugin=None):
         # Register an unique endpoint name for each proxy.
         # Without this, every generic proxy routes would share the same
         # endpoint, leading to :
@@ -58,6 +58,9 @@ class InstanceProxyBlueprint(Blueprint):
                 query=request.args.to_dict(),
             )
             return jsonify(response.json())
+
+        setattr(generic_instance_proxy, "__plugin_name", plugin)
+        return generic_instance_proxy
 
 
 # InstanceMiddleware extension controls request context for the following
@@ -325,6 +328,14 @@ class InstanceMiddleware:
     # instance_proxy middleware. Must be initialize once instance_proxy has its
     # routes.
 
+    # Instance routes that don't belong to any plugin
+    CORE_ENDPOINTS = frozenset(
+        {
+            "instance_routes.notifications",
+            "instance_routes.instance_about",
+        }
+    )
+
     def __init__(self, app=None):
         self.app = app
         if app:
@@ -337,6 +348,7 @@ class InstanceMiddleware:
         brf = app.before_request_funcs
         brf[instance_proxy.name] = [self.load_instance_before_request]
         brf[instance_routes.name] = [self.load_instance_before_request]
+        self.assert_plugins_declared(app)
 
         @app.teardown_request
         def teardown_instance(*_):
@@ -348,6 +360,22 @@ class InstanceMiddleware:
             if not hasattr(g, "instance"):
                 return {}
             return dict(instance=g.instance)
+
+    def assert_plugins_declared(self, app):
+        # Any instance route should declare its plugin, except routes that don't belong
+        # to any plugin (see CORE_ENDPOINTS).
+        undeclared = sorted(
+            endpoint
+            for endpoint, func in app.view_functions.items()
+            if endpoint.split(".")[0] in (instance_proxy.name, instance_routes.name)
+            and endpoint not in self.CORE_ENDPOINTS
+            and getattr(func, "__plugin_name", None) is None
+        )
+        if undeclared:
+            raise RuntimeError(
+                "Per-instance routes with no declared plugin: %s"
+                % ", ".join(undeclared)
+            )
 
     def load_instance_before_request(self):
         address = request.view_args.pop("address")
@@ -367,6 +395,14 @@ class InstanceMiddleware:
         )
         if not apikey_allowed and not user_allowed:
             abort(403)
+
+        plugin_name = getattr(func, "__plugin_name", None)
+        if plugin_name is not None:
+            self.check_active_plugin(plugin_name)
+        elif request.endpoint not in self.CORE_ENDPOINTS:
+            logger.error("Endpoint %s declares no plugin.", request.endpoint)
+            abort(500)
+
         g.instance.status = None
         prefix = current_app.blueprints[request.blueprint].url_prefix
         request.instance_path = request.url_rule.rule.replace(prefix, "")
@@ -445,6 +481,15 @@ def admin_required(func):
     # Similar to flask_security.roles_required, but limited to admin role.
     func.__admin_required = True
     return func
+
+
+def plugin_name(name):
+    # Decorator recording which plugin a view belongs to.
+    def decorator(func):
+        func.__plugin_name = name
+        return func
+
+    return decorator
 
 
 def transaction(func):
