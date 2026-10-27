@@ -4,7 +4,7 @@ from decimal import Decimal
 from flask import current_app, g, jsonify, render_template
 from sqlalchemy.sql import column, extract, func, select, text
 
-from ...web.flask import instance_routes
+from ...web.flask import instance_routes, plugin_name
 from ..monitoring.routes.params import (  # We should not import between plugins.
     parse_start_end,
 )
@@ -49,6 +49,7 @@ BASE_QUERY_STATDATA = text("""
 
 
 @instance_routes.route("/statements/data")
+@plugin_name(PLUGIN_NAME)
 def json_data_instance():
     start, end = parse_start_end()
 
@@ -346,11 +347,13 @@ WHERE (lo.calls - fo.calls) > 0;
 
 
 @instance_routes.route("/statements/data/<dbid>/<queryid>/<userid>")
+@plugin_name(PLUGIN_NAME)
 def json_data_query(dbid, queryid, userid):
     return json_data(dbid, queryid, userid)
 
 
 @instance_routes.route("/statements/data/<dbid>")
+@plugin_name(PLUGIN_NAME)
 def json_data_database(dbid):
     return json_data(dbid)
 
@@ -646,6 +649,7 @@ def convert_decimal_to_float(data):
 
 
 @instance_routes.route("/statements/chart")
+@plugin_name(PLUGIN_NAME)
 def json_chart_data_instance():
     start, end = parse_start_end()
 
@@ -655,6 +659,7 @@ def json_chart_data_instance():
 
 
 @instance_routes.route("/statements/chart/<dbid>/<queryid>/<userid>")
+@plugin_name(PLUGIN_NAME)
 def json_chart_data_query(dbid, queryid, userid):
     start, end = parse_start_end()
 
@@ -666,6 +671,7 @@ def json_chart_data_query(dbid, queryid, userid):
 
 
 @instance_routes.route("/statements/chart/<dbid>")
+@plugin_name(PLUGIN_NAME)
 def json_chart_data_db(dbid):
     start, end = parse_start_end()
 
@@ -675,6 +681,7 @@ def json_chart_data_db(dbid):
 
 
 @instance_routes.route("/statements")
+@plugin_name(PLUGIN_NAME)
 def statements():
     current_app.instance.check_active_plugin(PLUGIN_NAME)
     current_app.instance.fetch_status()
