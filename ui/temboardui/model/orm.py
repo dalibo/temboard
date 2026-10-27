@@ -1,15 +1,18 @@
+import enum
 import logging
 import string
 from secrets import choice
 
 import sqlalchemy
-from sqlalchemy import Column, Table, orm, schema, text, types
+from sqlalchemy import Column, Enum, Table, orm, schema, text, types
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import Query, relationship
 from temboardtoolkit.utils import utcnow
 
 from . import QUERIES
+
+logger = logging.getLogger(__name__)
 
 Model = declarative_base()
 logger = logging.getLogger(__name__)
@@ -548,3 +551,42 @@ class Instance(Model):
         logger.info("Detected discover data changes.")
         logger.debug("New etag. old=%s new=%s", self.discover_etag, etag)
         return True
+
+
+class LoginFailureKind(enum.Enum):
+    ACCOUNT = "account"
+    IP = "ip"
+
+
+class LoginFailure(Model):
+    __tablename__ = "login_failure"
+    __table_args__ = {"schema": "application"}
+
+    id = Column(types.BigInteger, primary_key=True)
+    kind = Column(Enum("account", "ip", name="login_failure_kind"))
+    key = Column(types.UnicodeText)
+    count = Column(types.Integer)
+    failed_at = Column(types.TIMESTAMP(timezone=True))
+
+    @classmethod
+    def upsert(cls, kind, key):
+        return Query(cls).from_statement(
+            text(QUERIES["login-failure-upsert"]).bindparams(kind=kind, key=key)
+        )
+
+    @classmethod
+    def select(cls, kind, key):
+        logger.info("Selecting login failures for kind=%s, key=%s", kind, key)
+        return Query(cls).from_statement(
+            text(QUERIES["login-failure-select"]).bindparams(kind=kind, key=key)
+        )
+
+    @staticmethod
+    def purge(older_than):
+        return text(QUERIES["login-failure-purge"]).bindparams(older_than=older_than)
+
+    @staticmethod
+    def delete(ip, username):
+        return text(QUERIES["login-failure-delete"]).bindparams(
+            ip=ip, username=username
+        )

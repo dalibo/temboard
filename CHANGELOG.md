@@ -18,6 +18,7 @@ Ensure you use consistent title format.
 - Forbid invalid hostname in instance creation.
 - Prevent XSS via application_name from pg_stat_activity.
 - Extend active plugin check to /proxy routes.
+- Add login throttle mechanism to UI.
 
 
 ## 10.0.0
