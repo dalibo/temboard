@@ -20,6 +20,7 @@ Ensure you use consistent title format.
 - Extend active plugin check to /proxy routes.
 - Add login throttle mechanism to UI.
 - Catch more exceptions when reading reset password token.
+- Ensure the cookie secret has been changed in configuration.
 
 
 ## 10.0.0
