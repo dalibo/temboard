@@ -19,6 +19,7 @@ Ensure you use consistent title format.
 - Prevent XSS via application_name from pg_stat_activity.
 - Extend active plugin check to /proxy routes.
 - Add login throttle mechanism to UI.
+- Catch more exceptions when reading reset password token.
 
 
 ## 10.0.0
