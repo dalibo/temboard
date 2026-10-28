@@ -388,6 +388,8 @@ def cookie_secret(raw):
         raise ValueError("cookie secret is shorter than 10 chars.")
     if length > 128:
         raise ValueError("cookie secret is longer than 128 chars.")
+    if raw == "SECRETKEYTOBECHANGED":
+        raise ValueError("cookie secret should be changed (in configuration).")
     return raw
 
 
