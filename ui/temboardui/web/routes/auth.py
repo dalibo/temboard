@@ -12,7 +12,7 @@ from flask import (
     request,
     url_for,
 )
-from itsdangerous import SignatureExpired
+from itsdangerous import BadData, SignatureExpired
 from temboardtoolkit import validators
 from tornado.web import create_signed_value
 
@@ -189,6 +189,9 @@ def get_role_name_for_token(token):
         role_name = serializer.loads(token, salt="pwd-reset", max_age=1800)
     except SignatureExpired:
         flash("Your reset link has expired. Please request a new one.", "error")
+        raise ValueError
+    except BadData:
+        flash("This reset link is not valid.", "error")
         raise ValueError
 
     return role_name
