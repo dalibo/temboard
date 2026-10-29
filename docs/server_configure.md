@@ -18,6 +18,13 @@ This is the main section grouping core parameters :
   IP v4 address that `temboard` will listen on.
   Default: `0.0.0.0`
 
+  - **external_url**
+  Public base URL of the temBoard UI, used to build password reset links.
+  Set this to the externally reachable HTTP(S) URL. Password reset emails are disabled
+  when it is not configured.
+  Example: `https://temboard.example.com`
+  Default: *empty*
+
   - **ssl_cert_file**
   Path to SSL certificate file (.pem).
   Default: *empty*

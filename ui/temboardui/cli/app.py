@@ -116,6 +116,13 @@ class TemboardApplication(BaseApplication):
         return command.main(args)
 
     def apply_config(self):
+        if not self.config.temboard.external_url:
+            logger.debug("Using bind address and port instead of unset external_url.")
+            scheme = "https" if self.config.temboard.ssl_cert_file else "http"
+            self.config["temboard"]["external_url"] = (
+                f"{scheme}://{self.config.temboard.address}:{self.config.temboard.port}"
+            )
+
         firstrun = not hasattr(self, "tornado_app")
         if firstrun:
             # For now, just create web app once.
@@ -401,6 +408,7 @@ def list_options_specs():
     )
     yield OptionSpec(s, "address", default="0.0.0.0", validator=v.address)
     yield OptionSpec(s, "port", validator=v.port, default=8888)
+    yield OptionSpec(s, "external_url", default=None, validator=v.url)
     yield OptionSpec(s, "ssl_cert_file", default=None, validator=v.file_)
     yield OptionSpec(s, "ssl_key_file", default=None, validator=v.file_)
     yield OptionSpec(s, "ssl_ca_cert_file", validator=v.file_)
