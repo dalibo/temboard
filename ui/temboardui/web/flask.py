@@ -1,16 +1,17 @@
-# Flask WSGI app is served by Tornado's fallback handler.
-
 import contextlib
 import csv
 import functools
 import json
 import logging
 import os
+from datetime import timedelta
 from io import StringIO
 from ipaddress import ip_address, ip_network
 from urllib.parse import urlparse
 
 import jinja2
+from cachelib import FileSystemCache
+from cachelib.simple import SimpleCache
 from flask import (
     Blueprint,
     Flask,
@@ -23,14 +24,15 @@ from flask import (
     render_template,
     request,
 )
+from flask import session as flask_session
+from flask_session import Session as FlaskSession
 from temboardtoolkit.utils import utcnow
-from tornado.web import decode_signed_value
 from werkzeug.exceptions import HTTPException
 
 from ..agentclient import TemboardAgentClient
-from ..application import get_instance, get_role_by_cookie
+from ..application import get_instance
 from ..model import Session
-from ..model.orm import ApiKey, StubRole
+from ..model.orm import ApiKey, Role, StubRole
 from .tornado import serialize_querystring
 from .vitejs import ViteJSExtension
 
@@ -102,23 +104,6 @@ def create_app(temboard_app):
         resp.headers["Content-Security-Policy"] = csp
         return resp
 
-    @app.after_request
-    def refresh_cookie(resp):
-        # There are two cases in which we don't want to update the cookie validity.
-        # logout: The cookie should be deleted.
-        # login: The cookie is recreated, so the old one may be broken (e.g., password changed).
-        if request.endpoint in ("logout", "json_login"):
-            return resp
-        cookie = request.cookies.get("temboard")
-        if cookie:
-            resp.set_cookie(
-                "temboard",
-                cookie,
-                secure=True,
-                max_age=app.temboard.config.temboard.cookie_timeout,
-            )
-        return resp
-
     ViteJSExtension(app)
     # finalize_app() must be called before serving, to enable configured
     # blueprints.
@@ -141,6 +126,28 @@ def finalize_app():
     # loading.
     InstanceMiddleware(app)
 
+    if current_app.temboard.debug:
+        # Use file-based session storage in dev mode to avoid losing sessions
+        # on server restart.
+        session_cachelib = FileSystemCache(
+            cache_dir=app.temboard.config.temboard.home + "/flask_sessions",
+            threshold=500,
+        )
+    else:
+        session_cachelib = SimpleCache(threshold=500)
+    app.config.update(
+        PERMANENT_SESSION_LIFETIME=timedelta(
+            seconds=app.temboard.config.temboard.cookie_timeout
+        ),
+        SECRET_KEY=app.temboard.config.temboard.cookie_secret,
+        SESSION_CACHELIB=session_cachelib,
+        SESSION_COOKIE_NAME="__Host-Http-temboard",  # https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies#cookie_prefixes
+        SESSION_COOKIE_SAMESITE="Strict",
+        SESSION_COOKIE_SECURE=True,
+        SESSION_SERIALIZATION_FORMAT="json",
+        SESSION_TYPE="cachelib",
+    )
+    FlaskSession(app)
     return app
 
 
@@ -309,24 +316,17 @@ class UserMiddleware:
         app.before_request(self.before)
 
     def before(self):
-        g.current_user = None
-        if "temboard" in request.cookies:
-            g.current_user = self.load_user_from_tornado_secure_cookie()
+        username = flask_session.get("username", None)
+        if username is None:
+            g.current_user = None
+        else:
+            g.current_user = (
+                Role.get_active(username).with_session(g.db_session).one_or_none()
+            )
+            if g.current_user is None:
+                logger.error("No active role found for username: %s", username)
         if getattr(g, "apikey", None):
             g.current_user = StubRole("temboard")
-
-    def load_user_from_tornado_secure_cookie(self):
-        cookie = decode_signed_value(
-            self.app.temboard.config.temboard.cookie_secret,
-            "temboard",
-            request.cookies["temboard"],
-        )
-        if cookie:
-            cookie = cookie.decode("utf-8")
-            try:
-                return get_role_by_cookie(g.db_session, cookie)
-            except Exception as e:
-                logger.error("Failed to load user from cookie: %s", e)
 
 
 class InstanceMiddleware:
@@ -336,10 +336,7 @@ class InstanceMiddleware:
 
     # Instance routes that don't belong to any plugin
     CORE_ENDPOINTS = frozenset(
-        {
-            "instance_routes.notifications",
-            "instance_routes.instance_about",
-        }
+        {"instance_routes.notifications", "instance_routes.instance_about"}
     )
 
     def __init__(self, app=None):

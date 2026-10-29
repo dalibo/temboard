@@ -31,6 +31,10 @@ Ensure you use consistent title format.
 - agent: Don't trust Host header.
 - agent: New `external_url` config option, when running behind a proxy.
 - Onetime reset password link.
+- Use server side session to invalidate cookie after logout, preventing reuse of stolen cookie.
+  temboard stores session in a memory bucket; restarting temboard drops all active sessions.
+- Restrict cookie to temBoard host.
+- Isolate cookie from javascript.
 
 
 ## 10.0.0

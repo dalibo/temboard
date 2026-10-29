@@ -14,12 +14,11 @@ from flask import (
     request,
     url_for,
 )
+from flask import session as flask_session
 from itsdangerous import BadData, BadSignature, SignatureExpired
 from temboardtoolkit import validators
-from tornado.web import create_signed_value
 
 from temboardui.application import (
-    gen_cookie,
     get_role_by_auth,
     hash_password,
     send_mail,
@@ -37,7 +36,7 @@ logger = logging.getLogger(__name__)
 @app.route("/logout")
 def logout():
     response = make_response(redirect("/"))
-    response.delete_cookie("temboard")
+    flask_session.clear()
     return response
 
 
@@ -108,17 +107,8 @@ def json_login():
     # Clear any recorded login failures for this IP and account
     # after successful authentication.
     login_throttle.clear_login_failures(g.db_session, request.remote_addr, username)
-    secret_cookie = create_signed_value(
-        app.temboard.config.temboard.cookie_secret,
-        "temboard",
-        gen_cookie(role.role_name, passhash),
-    )
-    response.set_cookie(
-        "temboard",
-        secret_cookie.decode(),
-        secure=True,
-        max_age=app.temboard.config.temboard.cookie_timeout,
-    )
+    flask_session.clear()
+    flask_session["username"] = role.role_name
     return response
 
 

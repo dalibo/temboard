@@ -2,7 +2,6 @@ import base64
 import email.utils
 import json
 import logging
-import re
 from binascii import hexlify
 from email.mime.text import MIMEText
 from hashlib import sha512
@@ -55,52 +54,6 @@ def hash_password(username, password):
     bytes_sha_username = sha512(username.encode("utf-8")).digest()
     hpasswd = sha512(bytes_password + bytes_sha_username).digest()
     return base64.b64encode(hpasswd)
-
-
-def gen_cookie(username, hash_password):
-    """
-    Build secure cookie content as a string containing:
-        - content length (excluding length itself)
-        - role_name
-        - 16 first chars of the hash password
-
-    Part of hash password is there for 2 main reasons:
-
-        1/ If the cookie secret key is stolen, the attacker will be able to
-        build a valid secure cookie, so in this situation having a
-        non-predictibable variable - part of hash password -  wich can be
-        checked on server side will render the attack effective less, unless
-        if the attacker knows role's password.
-
-        2/ We don't want to see the full hash password stored in a cookie.
-    """
-    content = f"{username}:{hash_password[:15]}"
-    return f"{len(content) + 1}:{content}"
-
-
-def get_role_by_cookie(session, content):
-    p_cookie_content = r"^([0-9]+):([a-z0-9_\-.]{3,16}):([A-Za-z0-9+/]{15})$"
-    r_cookie_content = re.compile(p_cookie_content)
-    match = r_cookie_content.match(content)
-    if match:
-        c_length = match.group(1)
-        c_role_name = match.group(2)
-        c_fp_hash_password = match.group(3)
-        if int(c_length) != (len(c_role_name) + len(c_fp_hash_password) + 2):
-            raise Exception("Cookie's content is corrupted.")
-        try:
-            role = (
-                session.query(Role)
-                .filter(Role.role_name == str(c_role_name), Role.is_active.is_(True))
-                .one()
-            )
-        except (NoResultFound, Exception):
-            raise Exception("Role '%s' not found or not active." % (c_role_name))
-        if role.role_password[:15] != str(c_fp_hash_password):
-            raise Exception("Password sign not correct.")
-        return role
-    else:
-        raise Exception("Cookie content is not valid.")
 
 
 def send_mail(
