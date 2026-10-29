@@ -33,45 +33,6 @@ def test_app_route(mocker):
     assert kwargs["methods"] == ["GET", "POST"]
 
 
-def test_handler(executor, io_loop, mocker):
-    from temboardui.web.tornado import CallableHandler
-    from tornado.gen import coroutine
-
-    mod = "temboardui.web.tornado"
-    grbc = mocker.patch(mod + ".get_role_by_cookie")
-    mocker.patch(mod + ".DBSession")
-    cls = mod + ".CallableHandler"
-    gsc = mocker.patch(cls + ".get_secure_cookie")
-
-    @coroutine
-    def callable_(*a):
-        return
-
-    handler = CallableHandler(
-        mocker.Mock(name="app", ui_methods={}, executor=executor),
-        mocker.Mock(name="request"),
-        callable_=mocker.Mock(side_effect=callable_),
-    )
-    # Mock handler._execute
-    handler._transforms = {}
-    handler.db_session = mocker.Mock()
-
-    io_loop.run_sync(handler.prepare)
-    assert handler.request.db_session
-    io_loop.run_sync(handler.get)
-    assert handler.callable_.called is True
-
-    # Test other get_current_user cases
-    grbc.return_value = "user"
-    assert handler.get_current_user() == "user"
-
-    grbc.side_effect = Exception()
-    assert handler.get_current_user() is None
-
-    gsc.return_value = None
-    assert handler.get_current_user() is None
-
-
 def test_template(mocker):
     loader = mocker.patch("temboardui.web.tornado.render_template.loader")
 

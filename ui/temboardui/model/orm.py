@@ -179,6 +179,10 @@ class Role(Model):
             .options(orm.contains_eager(cls.groups).contains_eager(Group.environment))
         )
 
+    @classmethod
+    def get_active(cls, username):
+        return Query(cls).filter(cls.role_name == username, cls.is_active)
+
     def asdict(self):
         return dict(
             name=self.role_name,

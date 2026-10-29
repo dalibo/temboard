@@ -3,6 +3,7 @@ import json
 import logging
 import os
 
+from flask import Request as FlaskRequest
 from temboardtoolkit.perf import PerfCounters
 from temboardtoolkit.utils import JSONEncoder, utcnow
 from tornado import web as tornadoweb
@@ -14,9 +15,10 @@ from tornado.web import Application as TornadoApplication
 from tornado.web import HTTPError, RequestHandler
 
 from ..agentclient import TemboardAgentClient
-from ..application import get_instance, get_role_by_cookie
+from ..application import get_instance
 from ..errors import TemboardUIError
 from ..model import Session as DBSession
+from ..model.orm import Role
 
 logger = logging.getLogger(__name__)
 
@@ -124,14 +126,27 @@ class CallableHandler(RequestHandler):
         self.SUPPORTED_METHODS = methods or ["GET"]
 
     def get_current_user(self):
-        cookie = self.get_secure_cookie("temboard")
+        flask_app = self.application.flask_app
+
+        cookie_name = flask_app.config["SESSION_COOKIE_NAME"]
+        cookie = self.get_cookie(cookie_name)
         if not cookie:
             return
+        # retrieve flask session with cookies
+        flask_session = flask_app.session_interface.open_session(
+            flask_app,
+            FlaskRequest(environ={"HTTP_COOKIE": self.request.headers.get("Cookie")}),
+        )
 
-        try:
-            return get_role_by_cookie(self.db_session, cookie.decode("utf-8"))
-        except Exception as e:
-            self.logger.error("Failed to get role from cookie: %s ", e)
+        if flask_session is None:
+            self.logger.exception("Failed to get role from flask session")
+            return
+        username = flask_session.get("username")
+        role = Role.get_active(username).with_session(self.db_session).one_or_none()
+        if role is None:
+            self.logger.exception("Role '%s' not found or not active.", username)
+            return
+        return role
 
     @coroutine
     def get(self, *args, **kwargs):
