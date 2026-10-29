@@ -8,6 +8,7 @@ import logging
 import os
 from io import StringIO
 from ipaddress import ip_address, ip_network
+from urllib.parse import urlparse
 
 import jinja2
 from flask import (
@@ -128,6 +129,11 @@ def finalize_app():
     # Configure Flask app after configuration is loaded.
     app = current_app
     app.secret_key = app.temboard.config.temboard.cookie_secret
+
+    # Prevent reading Host from request when generating an external URL.
+    u = urlparse(app.temboard.config.temboard.external_url)
+    app.config["PREFERRED_URL_SCHEME"] = u.scheme
+    app.config["SERVER_NAME"] = u.netloc
 
     # This middleware registers instance_proxy blueprint, loads g.instance
     # object and provides helpers in app.instance. instance is loaded only for
