@@ -2,9 +2,15 @@
 #    uv pip compile --python-version=3.9 ui/vendor.in -o ui/vendor.txt
 blinker==1.9.0
     # via flask
+cachelib==0.14.0
+    # via flask-session
 click==8.1.8
     # via flask
 flask==3.1.2
+    # via
+    #   -r ui/vendor.in
+    #   flask-session
+flask-session==0.8.0
     # via -r ui/vendor.in
 greenlet==3.2.4
     # via sqlalchemy
@@ -21,6 +27,8 @@ markupsafe==3.0.3
     #   flask
     #   jinja2
     #   werkzeug
+msgspec==0.20.0
+    # via flask-session
 python-dateutil==2.9.0.post0
     # via -r ui/vendor.in
 six==1.17.0

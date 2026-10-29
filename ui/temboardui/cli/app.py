@@ -242,7 +242,8 @@ def finalize_tornado_app(tornado_app, config):
             )
         ]
     )
-
+    # tornado needs a reference to the Flask app to retrieve session.
+    tornado_app.flask_app = flask_app._get_current_object()
     TemplateRenderer.GLOBAL_NAMESPACE["vitejs"] = flask_app.vitejs
 
 
