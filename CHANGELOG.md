@@ -7,6 +7,13 @@ Ensure you use consistent title format.
 
 ## Unreleased
 
+**Breaking changes**
+
+- Add `external_url` configuration parameter. It needs to be set for reset
+  password to work properly.
+
+**Other changes**
+
 - Remove bullseye support.
 - In the instance-has-DBA query, replace SELECT COUNT(1) with SELECT 1.
   COUNT() returns a row even if the user does not have DBA privileges.

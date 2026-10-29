@@ -142,6 +142,18 @@ def json_reset_pwd():
         )
 
         if role:
+            external_url = app.temboard.config.temboard.external_url
+            if not external_url:
+                logger.error(
+                    "Cannot send password reset email: "
+                    "temboard.external_url is not configured."
+                )
+                return jsonify(
+                    {
+                        "error": "Password reset is not configured. Please contact administrator."
+                    }
+                ), 500
+
             serializer = get_reset_token_serializer()
             token = serializer.dumps(role.role_name, salt="pwd-reset")
             link = url_for("reset_token", token=token, _external=True)
