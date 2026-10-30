@@ -1,3 +1,4 @@
+argon2-cffi>=25.1.0
 flask
 flask-session[cachelib]
 jinja2

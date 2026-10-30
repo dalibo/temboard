@@ -35,6 +35,7 @@ Ensure you use consistent title format.
   temboard stores session in a memory bucket; restarting temboard drops all active sessions.
 - Restrict cookie to temBoard host.
 - Isolate cookie from javascript.
+- Hash passwords using argon2.
 
 
 ## 10.0.0
