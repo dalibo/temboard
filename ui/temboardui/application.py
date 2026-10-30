@@ -2,9 +2,7 @@ import base64
 import email.utils
 import json
 import logging
-from binascii import hexlify
 from email.mime.text import MIMEText
-from hashlib import sha512
 from smtplib import SMTP, SMTP_SSL
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -12,6 +10,7 @@ from urllib.request import Request, urlopen
 
 from sqlalchemy.orm.exc import NoResultFound
 
+from temboardui.crypto import argon2_hash_password, argon2_verify_password
 from temboardui.errors import TemboardUIError
 from temboardui.model.orm import Instance, Role
 
@@ -33,27 +32,20 @@ Roles
 
 def get_role_by_auth(session, role_name, role_password):
     try:
-        role = (
+        role: Role = (
             session.query(Role)
             .filter(Role.role_name == str(role_name), Role.is_active.is_(True))
             .one()
         )
-        if role.role_password != str(role_password):
+        if role.needs_password_rehash(role_password):
+            logger.info("Rehashing password for role '%s'", role_name)
+            role.role_password = argon2_hash_password(role_password)
+            session.commit()
+        if not argon2_verify_password(role.role_password, role_password):
             raise TemboardUIError(400, f"Wrong user/password for user {role_name}")
         return role
     except NoResultFound:
         raise TemboardUIError(400, f"Wrong user/password for user {role_name}")
-
-
-def hash_password(username, password):
-    """
-    Hash a password with the following formula:
-        sha512(password + sha512(username))
-    """
-    bytes_password = hexlify(password.encode("utf-8"))
-    bytes_sha_username = sha512(username.encode("utf-8")).digest()
-    hpasswd = sha512(bytes_password + bytes_sha_username).digest()
-    return base64.b64encode(hpasswd)
 
 
 def send_mail(
