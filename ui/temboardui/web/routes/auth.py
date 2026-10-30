@@ -18,11 +18,8 @@ from flask import session as flask_session
 from itsdangerous import BadData, BadSignature, SignatureExpired
 from temboardtoolkit import validators
 
-from temboardui.application import (
-    get_role_by_auth,
-    hash_password,
-    send_mail,
-)
+from temboardui.application import get_role_by_auth, send_mail
+from temboardui.crypto import argon2_hash_password
 from temboardui.errors import TemboardUIError
 from temboardui.web import login_throttle
 
@@ -71,10 +68,9 @@ def json_login():
         return response
 
     response = make_response(jsonify({"message": "OK"}))
-    passhash = hash_password(username, password).decode("utf-8")
 
     try:
-        role = get_role_by_auth(g.db_session, username, passhash)
+        role = get_role_by_auth(g.db_session, username, password)
     except TemboardUIError as e:
         logger.error("Login failed: %s", e)
         ip_failure, account_failure = login_throttle.record_login_failure(
@@ -257,7 +253,7 @@ def json_reset_password(token):
             if password != confirm:
                 raise ValueError("Passwords do not match.")
 
-            role.role_password = hash_password(role.role_name, password).decode("utf-8")
+            role.role_password = argon2_hash_password(password)
             g.db_session.commit()
 
     except ValueError as e:
@@ -320,9 +316,7 @@ def put_user(name=None, user=None):
             validators.password(j["password"])
             if j["password"] != j.get("password2"):
                 raise ValueError("password mismatch")
-            user.role_password = hash_password(user.role_name, j["password"]).decode(
-                "utf-8"
-            )
+            user.role_password = argon2_hash_password(j["password"])
     g.db_session.flush()
 
     return flask.jsonify(user.asdict())

@@ -10,6 +10,8 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import Query, relationship
 from temboardtoolkit.utils import utcnow
 
+from temboardui.crypto import hash_password, ph
+
 from . import QUERIES
 
 logger = logging.getLogger(__name__)
@@ -126,6 +128,16 @@ class Role(Model):
     groups = relationship(
         "Group", secondary=memberships, back_populates="members", lazy="raise"
     )
+
+    def needs_password_rehash(self, password):
+        # Check if the password needs to be rehashed.
+        # 1. The stored password matches the old hash format.
+        # 2. The stored password needs rehash according to argon2.
+        if self.role_password == hash_password(self.role_name, password).decode(
+            "utf-8"
+        ) or ph.check_needs_rehash(self.role_password):
+            return True
+        return False
 
     @classmethod
     def count(cls):
