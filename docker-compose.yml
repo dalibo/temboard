@@ -142,6 +142,7 @@ services:
       <<: *agent_env
       TEMBOARD_CONFIGFILE: /etc/temboard-agent/postgres1/temboard-agent.conf
       TEMBOARD_HOSTNAME: postgres1.dev
+      TEMBOARD_EXTERNAL_URL: https://0.0.0.0:2346
     entrypoint: *agent_entrypoint
     command: *agent_command
 

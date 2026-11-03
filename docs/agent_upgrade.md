@@ -9,6 +9,18 @@ and restart the service manually.
 
 -->
 
+## From 10.0 to 10.1
+
+If you encounter *Host mismatch* error, you're likely running agent behind a proxy.
+To fix this, configure `external_url` with agent address and port as configured in UI.
+
+``` toml
+# temboard-agent.conf
+[temboard]
+# in UI, agent is registered as postgres10.adm.bridoulou.fr:2345
+external_url = "https://postgres10.adm.bridoulou.fr:2345"
+```
+
 ## From 9.0 to 10.0
 
 You need to upgrade the temBoard Server **BEFORE** upgrading the temBoard Agents.
