@@ -116,7 +116,7 @@ function discover() {
       error.value.fromXHR(xhr);
     })
     .done((data, _, xhr) => {
-      if ("invalid" == data.signature_status) {
+      if ("valid" != data.signature_status) {
         error.value.setHTML(`
               <p><strong>Signature mismatch!</strong></p>
 

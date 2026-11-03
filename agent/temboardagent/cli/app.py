@@ -5,6 +5,7 @@ import os
 from argparse import _VersionAction
 from socket import getfqdn
 from textwrap import dedent
+from urllib.parse import urlparse
 
 try:
     import hupper
@@ -134,6 +135,17 @@ class TemboardAgentApplication(BaseApplication):
     def apply_config(self):
         self.postgres = Postgres(app=self, **self.config.postgresql)
         self.postgres.connection_lost_observers.append(self.discover.connection_lost)
+
+        if not self.config.temboard.external_url:
+            logger.debug("Using bind address and port instead of unset external_url.")
+            self.config["temboard"]["external_url"] = (
+                f"https://{self.config.temboard.address}:{self.config.temboard.port}"
+            )
+
+        self.config.temboard["external_netloc"] = urlparse(
+            self.config.temboard.external_url
+        ).netloc
+
         return super().apply_config()
 
     def bootstrap_plugins(self):
@@ -272,6 +284,7 @@ def list_options_specs():
         section, "signing_public_key", default="signing-public.pem", validator=v.path
     )
     yield OptionSpec(section, "hostname", default=getfqdn(), validator=v.fqdn)
+    yield OptionSpec(section, "external_url", validator=v.url)
     home = os.environ.get("HOME", "/var/lib/temboard-agent")
     yield OptionSpec(section, "home", default=home, validator=v.writeabledir)
 

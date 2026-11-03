@@ -1,6 +1,5 @@
 import logging
 import os
-import socket
 import sys
 from getpass import getpass
 from sys import stdout
@@ -33,17 +32,9 @@ class Register(SubCommand):
         """)
 
         parser.add_argument(
-            "--host",
-            dest="host",
-            help="Agent address accessible from UI. Default: %(default)s",
-            default=socket.getfqdn(),
+            "--host", dest="host", help="Agent address accessible from UI."
         )
-        self.app.config_specs["temboard_port"].add_argument(
-            parser,
-            "-p",
-            "--port",
-            help="Agent listening TCP port. Default: %(default)s",
-        )
+        parser.add_argument("-p", "--port", help="Agent listening TCP port.")
         parser.add_argument(
             "-e",
             "--environment",
@@ -60,13 +51,16 @@ class Register(SubCommand):
         super().define_arguments(parser)
 
     def main(self, args):
-        agent_hostport = f"{args.host}:{self.app.config.temboard.port}"
+        url = urlparse(self.app.config.temboard.external_url)
+        agent_host = getattr(args, "host", url.hostname)
+        agent_port = getattr(args, "port", url.port)
+        agent_hostport = f"{agent_host}:{agent_port}"
         agent_baseurl = "https://%s" % agent_hostport
 
         logger.info("Working for agent listening at %s.", agent_baseurl)
 
         agentclient = TemboardClient.factory(
-            self.app.config, args.host, self.app.config.temboard.port
+            self.app.config, agent_host, self.app.config.temboard.port
         )
         ui_url_raw = self.app.config.temboard.ui_url.rstrip("/")
         ui_url = urlparse(ui_url_raw)
@@ -146,7 +140,7 @@ class Register(SubCommand):
             response = uiclient.post(
                 path,
                 {
-                    "agent_address": args.host,
+                    "agent_address": agent_host,
                     "agent_port": str(app.config.temboard["port"]),
                     "discover": discover,
                     "discover_etag": discover_etag,
@@ -158,9 +152,7 @@ class Register(SubCommand):
                 },
             )
             response.raise_for_status()
-            dashboard_url = "{}/server/{}/{}/dashboard".format(
-                ui_url_raw, args.host, self.app.config.temboard.port
-            )
+            dashboard_url = f"{ui_url_raw}/server/{agent_host}/{agent_port}/dashboard"
             logger.info("Instance registered. Manage it at %s.", dashboard_url)
         except TemboardClient.Error as e:
             raise UserError("UI returned error: %s" % e)

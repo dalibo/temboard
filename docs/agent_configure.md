@@ -32,10 +32,12 @@ are distributed under sections:
 # `temboard`
 
 - `ui_url`: base URL of the UI managing this agent.
-- `port`: port number that the agent will listen on to serve its
-  `HTTP API`. Default: `2345`;
 - `address`: IP v4 address that the agent will listen on. Default:
   `0.0.0.0` (all);
+- `port`: port number that the agent will listen on to serve its
+  `HTTP API`. Default: `2345`;
+- `external_url`: When running behind a proxy, the URL used by UI to query the agent.
+  Default to `https://<address>:<bind>`.
 - `plugins`: Array of plugin (name) to load. Default:
   `["monitoring", "dashboard", "pgconf", "activity", "maintenance", "statements"]`;
 - `ssl_cert_file`: Path to SSL certificate file (.pem) for the

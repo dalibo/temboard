@@ -26,6 +26,8 @@ def get_discover():
 
     signature = request.headers.get("x-temboard-signature")
     if signature:
+        clienthost = request.environ.get("HTTP_HOST")
+        request.environ["HTTP_HOST"] = app.config.temboard.external_netloc
         crequest = canonicalize_request(request.method, request.path, request.headers)
         try:
             if not signature.startswith("v1:"):
@@ -35,7 +37,10 @@ def get_discover():
             verify_v1(app.config.signing_key, signature, crequest)
             discover["signature_status"] = "valid"
         except InvalidSignature:
-            discover["signature_status"] = "invalid"
+            if request.environ.get("HTTP_HOST") != clienthost:
+                discover["signature_status"] = "mismatch"
+            else:
+                discover["signature_status"] = "invalid"
 
     response.set_header("ETag", app.discover.etag)
     return discover
