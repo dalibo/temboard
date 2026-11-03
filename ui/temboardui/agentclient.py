@@ -28,7 +28,10 @@ class TemboardAgentClient(TemboardClient):
         hostport = f"{self.host}:{self.port}"
         headers = headers or {}
 
-        headers.setdefault("Host", hostport)
+        # Prevent caller to inject inconsistent Host header.
+        headers.pop("Host", None)  # Drop header in any case.
+        headers["Host"] = hostport
+
         headers.setdefault("X-TemBoard-Date", format_date())
         headers.setdefault("X-TemBoard-Request-Id", str(uuid4()))
         headers.setdefault("X-TemBoard-User", self.username)
