@@ -175,8 +175,12 @@ class SignaturePlugin:
             raise HTTPError(400, "Malformed signature")
 
         path = request.environ["RAW_PATH_INFO"]
+
         if request.environ["QUERY_STRING"]:
             path = path + "?" + request.environ["QUERY_STRING"]
+
+        clienthost = request.headers.get("Host")
+        request.environ["HTTP_HOST"] = app.config.temboard.external_netloc
         try:
             canonical_request = canonicalize_request(
                 request.method, path, request.headers, request.body.read()
@@ -187,6 +191,14 @@ class SignaturePlugin:
         try:
             verify_v1(app.config.signing_key, signature, canonical_request)
         except InvalidSignature:
+            if clienthost != request.environ.get("HTTP_HOST"):
+                logger.error(
+                    "Request Host mismatch. expected=%s received=%s",
+                    request.environ.get("HTTP_HOST"),
+                    clienthost,
+                )
+                raise HTTPError(400, "Host mismatch")
+
             raise HTTPError(403, "Invalid signature")
 
         user = request.headers.get("x-temboard-user")

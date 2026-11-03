@@ -110,6 +110,7 @@ class Discover:
         d["temboard"]["bin"] = sys.argv[0]
         d["temboard"]["configfile"] = self.app.config.temboard.configfile
         d["temboard"]["plugins"] = self.app.config.temboard.plugins
+        d["temboard"]["external_url"] = self.app.config.temboard.external_url
 
         d["system"]["fqdn"] = self.app.config.temboard.hostname
         collect_versions(d)

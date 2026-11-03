@@ -79,6 +79,14 @@ function discover() {
                 installation documentation.</p>
               `);
           return;
+        } else if (data.signature_status == "mismatch") {
+          const external_url = $("<span>").text(data.temboard.external_url).html();
+          error.value.setHTML(`
+                <p><strong>Host mismatch!</strong></p>
+
+                <p>Agent is configured to serve ${external_url}.</p>
+              `);
+          return;
         } else if (data.signature_status != "valid") {
           error.value.setHTML("<p><strong>Unknown signature status!</strong></p>");
           return;

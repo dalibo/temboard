@@ -40,6 +40,12 @@ if [ -z "${conf}" ] ; then
 		exit 1
 	fi
 	conf="$(find /etc/temboard-agent -name temboard-agent.conf)"
+	mkdir -p "${conf}.d"
+	cat > "${conf}.d/docker.conf"<<-EOF
+	[temboard]
+	external_url = ${TEMBOARD_EXTERNAL_URL-https://$TEMBOARD_REGISTER_HOST:$TEMBOARD_REGISTER_PORT-2345}
+	EOF
+
 fi
 
 # Clean PG* used for setup. libpq for temBoard is configured only by config
@@ -54,10 +60,7 @@ register() {
 
 	wait-for-it localhost:2345 -t 60
 
-	temboard-agent register \
-		--host "${TEMBOARD_REGISTER_HOST}" \
-		--port "${TEMBOARD_REGISTER_PORT-2345}" \
-		--environment "${TEMBOARD_ENVIRONMENT-default}"
+	temboard-agent register --environment "${TEMBOARD_ENVIRONMENT-default}"
 }
 
 if [[ "${*} " =~ "temboard-agent " ]] ; then

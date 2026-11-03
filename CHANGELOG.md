@@ -21,6 +21,8 @@ Ensure you use consistent title format.
 - Add login throttle mechanism to UI.
 - Catch more exceptions when reading reset password token.
 - Ensure the cookie secret has been changed in configuration.
+- agent: Don't trust Host header.
+- agent: New `external_url` config option, when running behind a proxy.
 
 
 ## 10.0.0
