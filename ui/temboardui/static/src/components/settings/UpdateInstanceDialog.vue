@@ -118,7 +118,7 @@ function discover() {
     .done((data, _, xhr) => {
       if ("invalid" == data.signature_status) {
         error.value.setHTML(`
-              <p><strong>Signature missmatch !</strong></p>
+              <p><strong>Signature mismatch!</strong></p>
 
               <p>Agent is not configured for this UI. You must accept
               <strong>this</strong> UI signing key in agent configuration. See
