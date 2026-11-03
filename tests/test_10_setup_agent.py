@@ -14,25 +14,25 @@ def test_help():
     assert "serve" in temboard_agent("--help")
 
 
-def test_auto_configure(agent_auto_configure, agent_conf):
+def test_auto_configure(agent_configured, agent_conf):
     assert "temboard" in agent_conf
 
 
-def test_route(agent_auto_configure, sudo_pguser):
+def test_route(agent_configured, sudo_pguser):
     out = sudo_pguser("temboard-agent", "routes")
     assert "/discover" in out
 
 
-def test_register_command_help(agent_auto_configure, sudo_pguser):
+def test_register_command_help(agent_configured, sudo_pguser):
     sudo_pguser("temboard-agent", "register", "--help")
 
 
-def test_tasks_run(agent_auto_configure, sudo_pguser):
+def test_tasks_run(agent_configured, sudo_pguser):
     out = sudo_pguser("temboard-agent", "tasks", "run", "?")
     assert "vacuum_worker" in out
 
 
-def test_discover_cli(agent_auto_configure, sudo_pguser):
+def test_discover_cli(agent_configured, sudo_pguser):
     out = sudo_pguser("temboard-agent", "discover")
     assert "postgres" in out
     out = json.loads(out.stdout)

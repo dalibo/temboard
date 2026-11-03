@@ -23,31 +23,141 @@ logger = logging.getLogger(__name__)
 
 
 @pytest.fixture(scope="session")
-def agent_auto_configure(agent_env, agent_sharedir, postgres, pguser, ui_url, workdir):
+def agent(agent_configured, agent_env, pguser, sudo_pguser, ui, workdir):
+    """
+    Run configured temBoard agent.
+
+    The agent is a subprocess of pytest.
+    """
+
+    yield from run_agent(agent_env, sudo_pguser, workdir)
+
+
+@pytest.fixture(scope="session")
+def agent2(agent2_configured, agent2_env, pguser, sudo_pguser, ui, workdir):
+    """
+    Run secondary temBoard agent.
+
+    Secondary agent actually monitors the same PostgreSQL instance.
+    Use this agent only to test agent administration: registration, auth, etc.
+
+    The agent is a subprocess of pytest.
+    """
+
+    yield from run_agent(agent2_env, sudo_pguser, workdir)
+
+
+def run_agent(env, sudo_pguser, workdir):
+    sudo_pguser("temboard-agent", "fetch-key", _env=env)
+
+    proc = sudo_pguser(
+        "temboard-agent",
+        # This --config is redundant, its only to pad place in cmdline for
+        # setproctitle.
+        "--config",
+        env["TEMBOARD_CONFIGFILE"],
+        _bg=True,
+        _env=env,
+    )
+    assert proc.is_alive()
+
+    client = httpx.Client(
+        base_url=f"https://0.0.0.0:{env['TEMBOARD_PORT']}", verify=False
+    )
+    client.proc = proc
+    logger.info("Waiting for agent to come up.")
+    for attempt in retry_http():
+        with attempt:
+            client.get("/")
+
+    yield client  # used by query_agent fixture.
+
+    logger.info("Stopping temBoard agent.")
+    proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except TimeoutException:
+        logger.info("Killing temBoard agent.")
+        proc.kill()
+        proc.wait(timeout=5)
+    except ErrorReturnCode as e:
+        logger.info("temBoard agent exited with code %s.", e.exit_code)
+
+    if "CI" not in os.environ:
+        return
+
+    name = Path(env["TEMBOARD_CONFIGFILE"]).parent.parent.name
+    candidates = [
+        workdir / "var/log" / name / "auto-configure.log",
+        workdir / f"var/log/{name}-auto-configure.log",
+        workdir / "var/log" / name / "serve.log",
+    ]
+    copy_files(candidates, Path("tests/logs"))
+
+
+@pytest.fixture(scope="session")
+def agent_conf(agent_configured, agent_env) -> ConfigParser:
+    """
+    Read configure temBoard agent configuration as a ConfigParser object.
+    """
+
+    config = ConfigParser()
+    config.read(agent_env["TEMBOARD_CONFIGFILE"])
+    return config
+
+
+@pytest.fixture(scope="session")
+def agent2_conf(agent2_configured, agent2_env) -> ConfigParser:
+    """
+    Read secondary temBoard agent configuration as a ConfigParser object.
+    """
+
+    config = ConfigParser()
+    config.read(agent2_env["TEMBOARD_CONFIGFILE"])
+    return config
+
+
+@pytest.fixture(scope="session")
+def agent_configured(agent_env, agent_sharedir, postgres, pguser, ui_url, workdir):
     """
     Configure temBoard agent for the postgres instance.
     """
 
-    auto_configure = agent_sharedir / "auto_configure.sh"
-    etcdir = Path(agent_env["TEMBOARD_CONFIGFILE"]).parent
-    logger.info("Calling %s.", auto_configure)
-    if "CI" in os.environ:
-        logfile = workdir / "var/log/temboard-agent-auto-configure.log"
-        logdir = workdir / "var/log/temboard-agent"
-        env = dict(agent_env)
-    else:
-        logfile = workdir / "var/log/agent/auto-configure.log"
-        logfile.parent.mkdir()
-        logdir = logfile.parent
-        env = dict(
-            agent_env,
-            ETCDIR=str(etcdir.parent),
-            LOGDIR=str(logfile.parent),
-            LOGFILE=str(logfile),
-            SYSUSER=pguser,
-            VARDIR=str(workdir / "var/agent"),
-        )
+    yield from auto_configure_agent(agent_env, agent_sharedir, pguser, ui_url, workdir)
 
+
+@pytest.fixture(scope="session")
+def agent2_configured(agent2_env, agent_sharedir, postgres, pguser, ui_url, workdir):
+    """
+    Configure secondary temBoard agent for the postgres instance.
+    """
+
+    yield from auto_configure_agent(agent2_env, agent_sharedir, pguser, ui_url, workdir)
+
+
+def auto_configure_agent(env, share, pguser, ui_url, workdir):
+    auto_configure = share / "auto_configure.sh"
+    etcdir = Path(env["TEMBOARD_CONFIGFILE"]).parent
+    name = etcdir.parent.name
+    logdir = workdir / "var/log" / name
+    logdir.mkdir(parents=True, exist_ok=True)
+    vardir = workdir / "var" / name
+
+    if "CI" in os.environ:
+        logfile = workdir / f"var/log/{name}-auto-configure.log"
+    else:
+        logfile = logdir / "auto-configure.log"
+
+    env = dict(
+        env,
+        ETCDIR=str(etcdir.parent),
+        LOGDIR=str(logdir),
+        LOGFILE=str(logfile),
+        SYSUSER=pguser,
+        VARDIR=str(vardir),
+    )
+
+    logger.info("Calling %s.", auto_configure)
     try:
         subprocess.run([auto_configure, ui_url], env=env).check_returncode()
     except Exception:
@@ -67,7 +177,7 @@ def agent_auto_configure(agent_env, agent_sharedir, postgres, pguser, ui_url, wo
     yield
 
     logger.info("Purging agent installation.")
-    purge = agent_sharedir / "purge.sh"
+    purge = share / "purge.sh"
     try:
         subprocess.run([purge, "temboard-tests"], env=env).check_returncode()
     except Exception:
@@ -76,77 +186,33 @@ def agent_auto_configure(agent_env, agent_sharedir, postgres, pguser, ui_url, wo
 
 
 @pytest.fixture(scope="session")
-def agent(agent_auto_configure, agent_env, pguser, sudo_pguser, ui, workdir):
-    """
-    Run configured temBoard agent.
-
-    The agent is a subprocess of pytest.
-    """
-
-    sudo_pguser("temboard-agent", "fetch-key", _env=agent_env)
-
-    proc = sudo_pguser(
-        "temboard-agent",
-        # This --config is redudnant, its only to pad place in cmdline for
-        # setproctitle.
-        "--config",
-        agent_env["TEMBOARD_CONFIGFILE"],
-        _bg=True,
-    )
-    assert proc.is_alive()
-
-    client = httpx.Client(
-        base_url=f"https://localhost:{agent_env['TEMBOARD_PORT']}", verify=False
-    )
-    client.proc = proc
-    logger.info("Waiting for agent to come up.")
-    for attempt in retry_http():
-        with attempt:
-            client.get("/")
-
-    yield client
-
-    logger.info("Stopping temBoard agent.")
-    proc.terminate()
-    try:
-        proc.wait(timeout=5)
-    except TimeoutException:
-        logger.info("Killing temBoard agent.")
-        proc.kill()
-        proc.wait(timeout=5)
-    except ErrorReturnCode as e:
-        logger.info("temBoard agent exited with code %s.", e.exit_code)
-
-    if "CI" not in os.environ:
-        return
-
-    candidates = [
-        workdir / "var/log/agent/auto-configure.log",
-        workdir / "var/log/agent/serve.log",
-        workdir / "var/log/temboard-agent-auto-configure.log",
-        workdir / "var/log/temboard-agent/serve.log",
-    ]
-    copy_files(candidates, Path("tests/logs"))
-
-
-@pytest.fixture(scope="session")
-def agent_conf(agent_auto_configure, agent_env) -> ConfigParser:
-    """
-    Read configure temBoard agent configuration as a ConfigParser object.
-    """
-
-    config = ConfigParser()
-    config.read(agent_env["TEMBOARD_CONFIGFILE"])
-    return config
-
-
-@pytest.fixture(scope="session")
 def agent_env(env, fqdn, workdir):
     """
     Generate environment for temBoard agent processes.
     """
 
+    return make_agent_env(
+        env,
+        workdir,
+        "",  # no suffix
+        fqdn,
+        52345,
+    )
+
+
+@pytest.fixture(scope="session")
+def agent2_env(env, fqdn, workdir):
+    """
+    Generate environment for secondary temBoard agent processes.
+    """
+
+    return make_agent_env(env, workdir, "2", fqdn, 52346)
+
+
+def make_agent_env(env, workdir, suffix, fqdn, port):
     dirname = "temboard-agent" if "CI" in os.environ else "agent"
+    dirname = f"{dirname}{suffix}"
+
     return dict(
         env,
         PGDATABASE="postgres",
@@ -159,7 +225,7 @@ def agent_env(env, fqdn, workdir):
         ),
         TEMBOARD_HOSTNAME=fqdn,
         TEMBOARD_LOGGING_LEVEL="DEBUG",
-        TEMBOARD_PORT="52345",
+        TEMBOARD_PORT=str(port),
     )
 
 
