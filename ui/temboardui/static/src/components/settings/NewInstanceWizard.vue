@@ -58,6 +58,7 @@ onUpdated(() => {
 
 function discover() {
   waiting.value = true;
+  let valid = false;
   $.when(
     $.ajax({
       url: `/json/instances/${state.agent_address}/${state.agent_port}/discover`,
@@ -68,14 +69,18 @@ function discover() {
         error.value.fromXHR(xhr);
       },
       success: (data, _, xhr) => {
+        valid = data.signature_status == "valid";
         if ("invalid" == data.signature_status) {
           error.value.setHTML(`
-                <p><strong>Signature missmatch !</strong></p>
+                <p><strong>Signature mismatch!</strong></p>
 
                 <p>Agent is not configured for this UI. You must accept
                 <strong>this</strong> UI signing key in agent configuration. See
                 installation documentation.</p>
               `);
+          return;
+        } else if (data.signature_status != "valid") {
+          error.value.setHTML("<p><strong>Unknown signature status!</strong></p>");
           return;
         }
 
@@ -114,7 +119,9 @@ function discover() {
       waiting.value = false;
     })
     .done(() => {
-      state.wizard_step = "register";
+      if (valid) {
+        state.wizard_step = "register";
+      }
     });
 }
 
