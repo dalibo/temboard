@@ -41,15 +41,15 @@ def test_web_register(registered_agent, agent_conf, browser, pg_version, ui_url)
 
 
 @pytest.fixture(scope="module")
-def cli_registered_agent(agent, agent_conf):
+def cli_registered_agent2(agent2, agent2_conf):
     temboard(
         "register-instance",
-        "localhost",
-        agent_conf.get("temboard", "port"),
+        "0.0.0.0",
+        agent2_conf.get("temboard", "port"),
         "--environment",
         "default",
     )
-    return agent
+    return agent2
 
 
 @pytest.fixture(scope="module")
@@ -59,14 +59,14 @@ def browse_settings_instance(browse_instance, browser_session):
 
 
 def test_delete_instance(
-    cli_registered_agent, browser, browse_settings_instance, agent_conf
+    cli_registered_agent2, browser, browse_settings_instance, agent2_conf
 ):
-    port = agent_conf.get("temboard", "port")
+    port = agent2_conf.get("temboard", "port")
     browser.mincount("#tableInstances tr", 2)
     cli_instance_tr = [
         tr
         for tr in browser.select_all("#tableInstances tr")
-        if f"localhost:{port}" in tr.text
+        if f"0.0.0.0:{port}" in tr.text
     ][0]
     cli_instance_tr.find_element(
         by=By.CSS_SELECTOR, value="td button.buttonDelete"
@@ -74,7 +74,7 @@ def test_delete_instance(
     browser.clickable("#modalDeleteInstance button#buttonDelete").click()
     # Check the instance has been deleted
     assert all(
-        f"localhost:{port}" not in tr.text
+        f"0.0.0.0:{port}" not in tr.text
         for tr in browser.select_all("#tableInstances tbody tr")
     )
 
