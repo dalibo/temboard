@@ -27,7 +27,7 @@ function fromXHR(xhr) {
         error.value = "Unknown error. Please contact temBoard administrator.";
       }
     } else if (contentType.includes("text/plain")) {
-      error.value = `<pre>${xhr.responseText}</pre>`;
+      error.value = $("<pre/>").text(xhr.responseText).html();
     } else {
       error.value = "Unknown error. Please contact temBoard administrator.";
     }

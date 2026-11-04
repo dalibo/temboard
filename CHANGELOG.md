@@ -14,7 +14,7 @@ Ensure you use consistent title format.
   leading to remote code execution.
 - Restrict POST request on /json/instances to admin users.
 - Use parameterized queries instead of string formatting in pgconf plugin.
-- Avoid XSS through code execution via instance name.
+- Avoid XSS through code execution via instance name or error message.
 - Forbid invalid hostname in instance creation.
 - Prevent XSS via application_name from pg_stat_activity.
 - Extend active plugin check to /proxy routes.
