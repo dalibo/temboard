@@ -188,11 +188,9 @@ def get_role_name_for_token(token):
     try:
         role_name = serializer.loads(token, salt="pwd-reset", max_age=1800)
     except SignatureExpired:
-        flash("Your reset link has expired. Please request a new one.", "error")
-        raise ValueError
+        raise ValueError("Your reset link has expired. Please request a new one.")
     except BadData:
-        flash("This reset link is not valid.", "error")
-        raise ValueError
+        raise ValueError("This reset link is not valid.")
 
     return role_name
 
@@ -202,7 +200,8 @@ def get_role_name_for_token(token):
 def reset_token(token):
     try:
         get_role_name_for_token(token)
-    except ValueError:
+    except ValueError as e:
+        flash(str(e) or "Invalid token.", "error")
         return redirect(url_for("reset_password"))
 
     return render_template("reset-password-form.html", token=token, headerbar=False)
@@ -213,8 +212,9 @@ def reset_token(token):
 def json_reset_password(token):
     try:
         role_name = get_role_name_for_token(token)
-    except ValueError:
+    except ValueError as e:
         # Possible improvement : use redirect with fetch on the client side (JS)
+        flash(str(e) or "Invalid token.", "error")
         return jsonify({"redirectUrl": url_for("reset_password")}), 400
 
     role = g.db_session.query(orm.Role).filter_by(role_name=role_name).first()
