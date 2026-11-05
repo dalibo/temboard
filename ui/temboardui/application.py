@@ -1,4 +1,5 @@
 import base64
+import email.utils
 import json
 import logging
 import re
@@ -121,6 +122,18 @@ def send_mail(
 ):
     msg = MIMEText(content, "plain", "utf-8")
     msg["Subject"] = subject
+    # Add RFC 5322 headers for MUA and spam filters.
+    from_addr = from_addr or "temboard@undefined"
+    msg["From"] = from_addr
+    msg["Date"] = email.utils.formatdate(localtime=True)
+    if isinstance(emails, str):
+        emails = [emails]
+    if len(emails) == 1:
+        msg["To"] = emails[0]
+    else:
+        msg["To"] = "undisclosed recipients"
+        msg["Bcc"] = ", ".join(emails)
+    msg["Message-ID"] = email.utils.make_msgid()
 
     try:
         if tls:
@@ -132,7 +145,7 @@ def send_mail(
             logger.debug("Authenticating to SMTP server as %s.", login)
             smtp.login(login, password)
 
-        smtp.sendmail(from_addr or "temboard@undefined", emails, msg.as_string())
+        smtp.sendmail(from_addr, emails, msg.as_string())
         smtp.quit()
     except Exception as e:
         raise TemboardUIError(
