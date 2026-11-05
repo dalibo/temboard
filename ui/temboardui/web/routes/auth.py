@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 
 import flask
@@ -12,13 +14,12 @@ from flask import (
     request,
     url_for,
 )
-from itsdangerous import BadData, SignatureExpired
+from itsdangerous import BadData, BadSignature, SignatureExpired
 from temboardtoolkit import validators
 from tornado.web import create_signed_value
 
 from temboardui.application import (
     gen_cookie,
-    get_reset_token_serializer,
     get_role_by_auth,
     hash_password,
     send_mail,
@@ -26,6 +27,7 @@ from temboardui.application import (
 from temboardui.errors import TemboardUIError
 from temboardui.web import login_throttle
 
+from ...crypto import make_token_serializer
 from ...model import orm
 from ..flask import admin_required, anonymous_allowed, transaction, validating
 
@@ -154,8 +156,13 @@ def json_reset_pwd():
                     }
                 ), 500
 
-            serializer = get_reset_token_serializer()
-            token = serializer.dumps(role.role_name, salt="pwd-reset")
+            serializer = make_token_serializer()
+            token = serializer.dumps(
+                role.role_name,
+                # Seed token with current (lost) password hash.
+                # This way, the token is invalidated by password reset.
+                salt="pwd-reset:" + (role.role_password or ""),
+            )
             link = url_for("reset_token", token=token, _external=True)
             content = f"""
             Hello {role.role_name},
@@ -194,24 +201,45 @@ def json_reset_pwd():
             return jsonify({"error": "Invalid role or email."}), 400
 
 
-def get_role_name_for_token(token):
-    serializer = get_reset_token_serializer()
+def get_role_from_reset_token(token):
+    serializer = make_token_serializer()
+
+    # Unsafe load to get role_name.
+    _, role_name = serializer.loads_unsafe(token)
+
+    role = (
+        g.db_session.query(orm.Role)
+        .filter_by(role_name=role_name)
+        .with_for_update()
+        .first()
+    )
+    if not role:
+        # Don't expose bad or correct role name.
+        logger.warning("reset: Role not found: %s.", role_name)
+        raise ValueError("This reset link is not valid.")
 
     try:
-        role_name = serializer.loads(token, salt="pwd-reset", max_age=1800)
+        # Strict check with one-time salt to invalidate token after password reset.
+        serializer.loads(
+            token, salt="pwd-reset:" + (role.role_password or ""), max_age=1800
+        )
     except SignatureExpired:
         raise ValueError("Your reset link has expired. Please request a new one.")
+    except BadSignature:
+        logger.warning("reset: Password already changed?")
+        raise ValueError("This reset link is not valid.")
     except BadData:
         raise ValueError("This reset link is not valid.")
 
-    return role_name
+    return role
 
 
 @app.route("/reset-password/<token>", methods=["GET"])
 @anonymous_allowed
 def reset_token(token):
     try:
-        get_role_name_for_token(token)
+        # failfast bad token, before POST validation.
+        get_role_from_reset_token(token)
     except ValueError as e:
         flash(str(e) or "Invalid token.", "error")
         return redirect(url_for("reset_password"))
@@ -223,15 +251,11 @@ def reset_token(token):
 @anonymous_allowed
 def json_reset_password(token):
     try:
-        role_name = get_role_name_for_token(token)
+        role = get_role_from_reset_token(token)
     except ValueError as e:
         # Possible improvement : use redirect with fetch on the client side (JS)
         flash(str(e) or "Invalid token.", "error")
         return jsonify({"redirectUrl": url_for("reset_password")}), 400
-
-    role = g.db_session.query(orm.Role).filter_by(role_name=role_name).first()
-    if not role:
-        return jsonify({"error": "User not found."}), 404
 
     data = request.json
     password = data.get("password")

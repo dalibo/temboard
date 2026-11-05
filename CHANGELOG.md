@@ -30,6 +30,7 @@ Ensure you use consistent title format.
 - Ensure the cookie secret has been changed in configuration.
 - agent: Don't trust Host header.
 - agent: New `external_url` config option, when running behind a proxy.
+- Onetime reset password link.
 
 
 ## 10.0.0
