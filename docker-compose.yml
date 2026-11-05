@@ -23,7 +23,7 @@ services:
 
   # A mock SMTP server for alterting by mail.
   smtp:
-    image: mailhog/mailhog
+    image: axllent/mailpit:v1
     ports:
     - 1025:1025
     - 8025:8025
