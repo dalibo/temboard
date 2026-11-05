@@ -7,7 +7,7 @@ from pathlib import Path
 from textwrap import dedent
 
 import pytest
-from sh import chown, locale
+from sh import chown
 
 from .utils import copy_files, rmtree
 
@@ -78,16 +78,6 @@ class PostgreSQLVersions(dict):
 POSTGRESQL_AVAILABLE_VERSIONS = PostgreSQLVersions()
 
 
-def find_locale():
-    out = locale(a=True)
-    for candidate in ("en_US", "fr_FR"):
-        candidate = candidate + ".utf8"
-        if candidate in out:
-            return candidate
-    else:
-        raise Exception("Missing en_US.utf8 locale.")
-
-
 @pytest.fixture(scope="session")
 def postgres(agent_env, pguser, sudo_pguser, workdir: Path):
     """
@@ -112,13 +102,12 @@ def postgres(agent_env, pguser, sudo_pguser, workdir: Path):
     piddir.mkdir(exist_ok=True)
     chown("--recursive", pguser, pgdata, logdir, socketdir, piddir)
 
-    locale_ = find_locale()
-
     logger.info("Initializing database at %s.", pgdata)
     pwfile = workdir / "pwfile"
     pwfile.write_text(agent_env["PGPASSWORD"])
     sudo_pguser.initdb(
-        locale=locale_,
+        locale="C",  # Fix locale so pgconf category are stable.
+        encoding="UTF8",
         username=agent_env["PGUSER"],
         auth_local="md5",
         pwfile=str(pwfile),
