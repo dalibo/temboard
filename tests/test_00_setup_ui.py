@@ -1,6 +1,9 @@
 import csv
 
 import pytest
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions
+from selenium.webdriver.support.ui import WebDriverWait
 from sh import Command, temboard
 
 
@@ -153,7 +156,13 @@ def test_login_logout(browser, ui_url):
     # Assert link to instances exists.
     browser.select("a[href='/settings/instances']")
 
-    browser.select("li.nav-item.dropdown a").click()
+    wait = WebDriverWait(browser, 10)
+    dropdown_menu = wait.until(
+        expected_conditions.visibility_of_element_located(
+            (By.CSS_SELECTOR, "li.nav-item.dropdown a")
+        )
+    )
+    dropdown_menu.click()
     browser.select("a[href='/logout']").click()
 
 
