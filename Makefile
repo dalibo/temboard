@@ -132,9 +132,7 @@ clean-tests:  #: Clean tests runtime files
 	rm -rf tests/downloads/ tests/logs/ tests/screenshots/
 
 VERSION=$(shell uv --directory=ui/ version --short)
-BRANCH?=master
-# When stable branch v8 is created, use this:
-# BRANCH?=v$(firstword $(subst ., ,$(VERSION)))
+BRANCH?=v$(firstword $(subst ., ,$(VERSION)))
 
 # To test release target, override GIT_REMOTE with your own fork.
 REMOTE=git@github.com:dalibo/temboard.git
