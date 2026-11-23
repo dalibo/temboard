@@ -12,6 +12,61 @@ and restart the service manually.
 
 -->
 
+## From 10.0 to 10.1
+
+=== "RHEL"
+
+    Stop the service.
+
+    ``` bash
+    sudo systemctl stop temboard
+    ```
+
+    Update the package.
+
+    ``` bash
+    sudo dnf install temboard
+    ```
+
+    Upgrade the database schema.
+
+    ``` bash
+    sudo -u temboard temboard migratedb upgrade
+    ```
+
+    Start the service.
+
+    ``` bash
+    sudo systemctl start temboard
+    ```
+
+=== "Debian"
+
+    Stop the service.
+
+    ``` bash
+    sudo systemctl stop temboard
+    ```
+
+    Update the package.
+
+    ``` bash
+    sudo apt update
+    sudo apt install temboard
+    ```
+
+    Upgrade the database schema.
+
+    ``` bash
+    sudo -u temboard temboard migratedb upgrade
+    ```
+
+    Start the service.
+
+    ``` bash
+    sudo systemctl start temboard
+    ```
+
 
 ## From 9.0 to 10.0
 
