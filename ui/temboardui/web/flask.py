@@ -135,15 +135,24 @@ def finalize_app():
         )
     else:
         session_cachelib = SimpleCache(threshold=500)
+
+    # Configure cookie name and secure flag based on SSL configuration.
+    if current_app.temboard.config.temboard.ssl_cert_file:
+        cookie_name = "__Host-Http-temboard"  # https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies#cookie_prefixes
+        cookie_secure = True
+    else:
+        cookie_name = "temboard"
+        cookie_secure = False
+
     app.config.update(
         PERMANENT_SESSION_LIFETIME=timedelta(
             seconds=app.temboard.config.temboard.cookie_timeout
         ),
         SECRET_KEY=app.temboard.config.temboard.cookie_secret,
         SESSION_CACHELIB=session_cachelib,
-        SESSION_COOKIE_NAME="__Host-Http-temboard",  # https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies#cookie_prefixes
+        SESSION_COOKIE_NAME=cookie_name,
         SESSION_COOKIE_SAMESITE="Strict",
-        SESSION_COOKIE_SECURE=True,
+        SESSION_COOKIE_SECURE=cookie_secure,
         SESSION_SERIALIZATION_FORMAT="json",
         SESSION_TYPE="cachelib",
     )
