@@ -93,7 +93,8 @@ def check(failure, max_failures):
     response = make_response(
         jsonify(
             {
-                "error": f"Too many login attempts. Please wait {minutes:.0f} minutes and {seconds:.0f} seconds before trying again."
+                "error": f"Too many login attempts. Please wait {minutes:.0f} minutes and {seconds:.0f} seconds before trying again.",
+                "ttl": ttl,
             }
         )
     )
