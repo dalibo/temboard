@@ -8,7 +8,7 @@ from temboardui.model.orm import LoginFailure, LoginFailureKind
 
 logger = getLogger(__name__)
 
-login_attempts_interval = timedelta(minutes=15)
+login_attempts_interval = timedelta(minutes=5)
 login_max_failure_ip = 30
 login_max_failure_account = 5
 
