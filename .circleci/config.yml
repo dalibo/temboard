@@ -176,7 +176,7 @@ jobs:
           name: Whitespaces
           command: |
             # See https://discuss.circleci.com/t/commit-range-environment-variable/10410
-            git --no-pager diff --check $(git merge-base origin/master $CIRCLE_SHA1)..$CIRCLE_SHA1
+            git --no-pager diff --check $(git merge-base origin/v10 $CIRCLE_SHA1)..$CIRCLE_SHA1
       - run:
           name: Setup python environment
           environment:
@@ -313,7 +313,7 @@ jobs:
         name: Run pytest
         command: |
           set -ux
-          upstream=master  # Update when branching to v8.
+          upstream=v10
           PGVERSION=<< parameters.pgversion >>
           PGVERSION=${PGVERSION%rc*}
           PGVERSION=${PGVERSION%beta*}
@@ -396,10 +396,10 @@ jobs:
           # Log available tags. Next steps will push them all.
           docker images dalibo/temboard*
     - run:
-        name: Push to Docker Hub (only master and tags)
+        name: Push to Docker Hub (only v10 and tags)
         command: |
           set -x
-          if [ -z "${CIRCLE_TAG-}" ] && [ master != "${CIRCLE_BRANCH-}" ] ; then
+          if [ -z "${CIRCLE_TAG-}" ] && [ v10 != "${CIRCLE_BRANCH-}" ] ; then
             exit 0;
           fi
           docker login --username "${DOCKER_HUB_USERNAME}" --password-stdin \<<< "${DOCKER_HUB_TOKEN}"
