@@ -11,6 +11,21 @@ and restart the service manually.
 
 ## From 10.0 to 10.1
 
+=== "RHEL 8"
+
+    On RHEL 8, you must workaround an incompatibility with bash 4.4.
+    Upgrade using:
+    
+    ```
+    # yum install --setopt=tsflags=noscripts temboard-agent
+    ```
+
+=== "RHEL 9 and 10"
+    
+    ```
+    # yum install temboard-agent
+    ```
+
 If you encounter *Host mismatch* error, you're likely running agent behind a proxy.
 To fix this, configure `external_url` with agent address and port as configured in UI.
 
