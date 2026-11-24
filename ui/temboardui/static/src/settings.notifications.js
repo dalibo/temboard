@@ -25,7 +25,6 @@ function sendEmail() {
       alert(msg);
     },
     error: function (xhr) {
-      console.log("error", xhr);
       showError(xhr);
     },
   });

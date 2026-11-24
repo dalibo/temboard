@@ -16,7 +16,6 @@ function login(e) {
       window.location.href = document.referrer ? document.referrer : "/";
     },
     error: function (xhr) {
-      console.log("error", xhr);
       showError(xhr);
     },
   });
