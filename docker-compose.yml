@@ -84,6 +84,7 @@ services:
       TEMBOARD_UI_USER: admin
       TEMBOARD_UI_PASSWORD: admin
       TEMBOARD_HOSTNAME: postgres0.dev
+      TEMBOARD_EXTERNAL_URL: https://0.0.0.0:2345
       TEMBOARD_LOGGING_LEVEL: DEBUG
       TEMBOARD_SSL_CA: /usr/local/src/temboard/agent/share/temboard-agent_ca_certs_CHANGEME.pem
       TEMBOARD_SSL_CERT: /usr/local/src/temboard/agent/share/temboard-agent_CHANGEME.pem

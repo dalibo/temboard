@@ -1,5 +1,6 @@
 import logging.config
 import os
+import socket
 import sys
 from argparse import _VersionAction
 from concurrent.futures import ThreadPoolExecutor
@@ -117,10 +118,15 @@ class TemboardApplication(BaseApplication):
 
     def apply_config(self):
         if not self.config.temboard.external_url:
-            logger.debug("Using bind address and port instead of unset external_url.")
             scheme = "https" if self.config.temboard.ssl_cert_file else "http"
+            host = socket.getfqdn()
+            if "." not in host:
+                host = self.config.temboard.address
             self.config["temboard"]["external_url"] = (
-                f"{scheme}://{self.config.temboard.address}:{self.config.temboard.port}"
+                f"{scheme}://{host}:{self.config.temboard.port}"
+            )
+            logger.debug(
+                "Guessed external URL.  url=%s", self.config.temboard.external_url
             )
 
         firstrun = not hasattr(self, "tornado_app")
