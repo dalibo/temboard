@@ -3,35 +3,6 @@
 ## Core API {#core_api}
 
 
-> Get current username
->
-> status 200
->
-> :   no error
->
-> status 500
->
-> :   internal error
-
-**Example request**:
-
-``` http
-GET /profile HTTP/1.1
-```
-
-**Example response**:
-
-``` http
-HTTP/1.0 200 OK
-Server: temboard-agent/0.0.1 Python/2.7.8
-Date: Wed, 22 Apr 2015 12:33:19 GMT
-Content-type: application/json
-
-{
-    "username": "alice"
-}
-```
-
 > Get all notifications from the agent.
 >
 > status 200
