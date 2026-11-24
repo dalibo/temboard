@@ -296,7 +296,10 @@ jobs:
         at: *working_directory
     - run:
         name: Install temBoard UI & agent
-        command: tests/install-all.sh
+        command: |
+            tests/install-all.sh
+            # smoketest scriptlet
+            /usr/share/temboard-agent/preun.sh remove
     - restore_cache:
         keys:
           - v1-e2e-{{ checksum "uv.lock" }}

@@ -10,12 +10,13 @@ case "$mode" in
 			exit 0
 		fi
 
+		systemctl list-units --full --no-legend --no-pager --plain --type service temboard-agent@* | grep -Po '^[^.]+' | \
 		while read -r service ; do
 			systemctl disable --now "$service"
 			if systemctl -q is-failed "$service" ; then
 				systemctl reset-failed "$service"
 			fi
-		done < <(systemctl list-units --full --no-legend --no-pager --plain --type service temboard-agent@* | grep -Po '^[^.]+')
+		done
 		exit 0
 		;;
 	1|upgrade)
