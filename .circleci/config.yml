@@ -387,9 +387,9 @@ jobs:
               # Point latest to this build
               docker tag dalibo/temboard-agent:snapshot dalibo/temboard-agent:latest
               docker tag dalibo/temboard:snapshot dalibo/temboard:latest
-              # Point 9 to this build.
-              docker tag dalibo/temboard-agent:snapshot dalibo/temboard-agent:9
-              docker tag dalibo/temboard:snapshot dalibo/temboard:9
+              # Point 10 to this build.
+              docker tag dalibo/temboard-agent:snapshot dalibo/temboard-agent:10
+              docker tag dalibo/temboard:snapshot dalibo/temboard:10
             fi
           fi
 
