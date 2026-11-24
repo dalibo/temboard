@@ -546,6 +546,23 @@ Don't forget to update [Compatibility Guide](compatibility_guide.md).
 [PEP440]: https://www.python.org/dev/peps/pep-0440/#version-scheme
 
 
+## Branching stable branch
+
+When diverging stable branch from master, remember:
+
+- choose latest commit on master you want in stable. Can be later than release commit.
+- create branch `vXX` from commit.
+- create Read The Docs version.
+- in new branch, change references from master to new branch:
+  - Makefile, agent/pyproject.toml and ui/pyproject.toml, etc.
+  - CONTRIBUTING.md, docs/quickstart.md,
+  - .circle/config.yml: checks and docker job
+- in new branch, change references from docker tag `latest` to new version, without `v`
+- check all project for references to master and latest.
+- in master:
+  - bump development version to next major version with alpha pre-release tag.
+
+
 ## Throw Environment
 
 `make clean` destroy virtual environments and docker services. Restart from
