@@ -22,9 +22,15 @@ function fromXHR(xhr) {
     code.value = xhr.status;
     const contentType = xhr.getResponseHeader("content-type");
     if (contentType.includes("application/json")) {
-      error.value = JSON.parse(xhr.responseText).error;
+      const j = JSON.parse(xhr.responseText);
+      error.value = j.error;
       if (error.value === "") {
         error.value = "Unknown error. Please contact temBoard administrator.";
+      }
+      if (j.ttl) {
+        setTimeout(() => {
+          error.value = null;
+        }, j.ttl * 1000);
       }
     } else if (contentType.includes("text/plain")) {
       error.value = $("<pre/>").text(xhr.responseText).html();
@@ -33,6 +39,7 @@ function fromXHR(xhr) {
     }
   }
 }
+
 function setHTML(html) {
   code.value = null;
   error.value = html;
