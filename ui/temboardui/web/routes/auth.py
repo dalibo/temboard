@@ -51,20 +51,9 @@ def json_login():
     username = request.json["username"]
     password = request.json["password"]
 
-    if (
-        retry_delay := login_throttle.check_login_allowed(
-            g.db_session, request.remote_addr, username
-        )
-    ) is not None:
-        minutes, seconds = divmod(retry_delay.total_seconds(), 60)
-        response = make_response(
-            jsonify(
-                {
-                    "error": f"Too many login attempts. Please wait {minutes:.0f} minutes and {seconds:.0f} seconds before trying again."
-                }
-            )
-        )
-        response.status_code = 429
+    if response := login_throttle.check_login_allowed(
+        g.db_session, request.remote_addr, username
+    ):
         return response
 
     response = make_response(jsonify({"message": "OK"}))
@@ -73,27 +62,9 @@ def json_login():
         role = get_role_by_auth(g.db_session, username, password)
     except TemboardUIError as e:
         logger.error("Login failed: %s", e)
-        ip_failure, account_failure = login_throttle.record_login_failure(
+        if response := login_throttle.record_login_failure(
             g.db_session, request.remote_addr, username
-        )
-        # Check if the account or IP has exceeded the maximum allowed login failures.
-        # This way the user is informed immediately if they are locked out
-        # due to too many failed login attempts.
-        if (
-            account_failure.count >= login_throttle.login_max_failure_account
-            or ip_failure.count >= login_throttle.login_max_failure_ip
         ):
-            minutes, seconds = divmod(
-                login_throttle.login_attempts_interval.total_seconds(), 60
-            )
-            response = make_response(
-                jsonify(
-                    {
-                        "error": f"Too many login attempts. Please wait {minutes:.0f} minutes and {seconds:.0f} seconds before trying again."
-                    }
-                )
-            )
-            response.status_code = 429
             return response
         response = make_response(jsonify({"error": "Wrong username/password."}))
         response.status_code = 401

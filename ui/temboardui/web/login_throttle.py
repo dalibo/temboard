@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from logging import getLogger
 
+from flask import jsonify, make_response
 from sqlalchemy.exc import NoResultFound
 
 from temboardui.model.orm import LoginFailure, LoginFailureKind
@@ -26,12 +27,13 @@ def check_login_allowed(session, ip, username):
     except NoResultFound:
         ip_failure = None
 
-    if ip_failure and ip_failure.count >= login_max_failure_ip:
+    if resp := check(ip_failure, login_max_failure_ip):
         logger.warning(
-            "Throttling login for IP. address=%s failures=%d", ip, ip_failure.count
+            "Throttling login for IP. address=%s failures=%d",
+            ip,
+            ip_failure.count if ip_failure else 0,
         )
-        # IP has exceeded the maximum allowed login failures, return the remaining lockout time.
-        return ip_failure.failed_at + login_attempts_interval - now
+        return resp
 
     try:
         account_failure = (
@@ -42,14 +44,13 @@ def check_login_allowed(session, ip, username):
     except NoResultFound:
         account_failure = None
 
-    if account_failure and account_failure.count >= login_max_failure_account:
+    if resp := check(account_failure, login_max_failure_account):
         logger.warning(
             "Throttling login for user. name=%s failures=%d",
             username,
             account_failure.count if account_failure else 0,
         )
-        # Account has exceeded the maximum allowed login failures, return the remaining lockout time.
-        return account_failure.failed_at + login_attempts_interval - now
+        return resp
 
     return None
 
@@ -57,16 +58,14 @@ def check_login_allowed(session, ip, username):
 def record_login_failure(session, ip, username):
     # Record a login failure for both the IP and the account.
     # Return the recorded login failures for both the IP and the account.
-    ip_failure = (
-        LoginFailure.upsert(LoginFailureKind.IP.value, ip).with_session(session).one()
-    )
-    account_failure = (
+    ip = LoginFailure.upsert(LoginFailureKind.IP.value, ip).with_session(session).one()
+    acc = (
         LoginFailure.upsert(LoginFailureKind.ACCOUNT.value, username)
         .with_session(session)
         .one()
     )
     session.commit()
-    return (ip_failure, account_failure)
+    return check(ip, login_max_failure_ip) or check(acc, login_max_failure_account)
 
 
 def purge_login_failures(session, older_than):
@@ -77,3 +76,26 @@ def purge_login_failures(session, older_than):
 def clear_login_failures(session, ip, username):
     session.execute(LoginFailure.delete(ip, username))
     session.commit()
+
+
+def check(failure, max_failures):
+    """
+    Check if the login failure count exceeds the maximum allowed failures.
+    If not, return None; otherwise, return a 429 response with a retry delay.
+    """
+
+    if not failure or failure.count < max_failures:
+        return None
+
+    now = datetime.now(tz=timezone.utc)
+    ttl = int((failure.failed_at + login_attempts_interval - now).total_seconds())
+    minutes, seconds = divmod(ttl, 60)
+    response = make_response(
+        jsonify(
+            {
+                "error": f"Too many login attempts. Please wait {minutes:.0f} minutes and {seconds:.0f} seconds before trying again."
+            }
+        )
+    )
+    response.status_code = 429
+    return response
