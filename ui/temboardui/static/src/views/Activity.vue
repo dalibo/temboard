@@ -92,7 +92,7 @@ function terminate() {
     },
     error: function (xhr) {
       terminateLoading.value = false;
-      console.log(xhr.status);
+      console.error(xhr.status);
     },
   });
 }
