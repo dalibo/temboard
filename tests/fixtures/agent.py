@@ -167,6 +167,9 @@ def auto_configure_agent(env, share, pguser, ui_url, workdir):
     extra_etc = etcdir / "temboard-agent.conf.d/tests-extra.conf"
     extra_etc.write_text(
         dedent(f"""\
+    [temboard]
+    external_url = https://0.0.0.0:{env["TEMBOARD_PORT"]}
+
     [logging]
     method = file
     destination = {logdir}/serve.log

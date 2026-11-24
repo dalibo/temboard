@@ -137,10 +137,12 @@ class TemboardAgentApplication(BaseApplication):
         self.postgres.connection_lost_observers.append(self.discover.connection_lost)
 
         if not self.config.temboard.external_url:
-            logger.debug("Using bind address and port instead of unset external_url.")
-            self.config["temboard"]["external_url"] = (
-                f"https://{self.config.temboard.address}:{self.config.temboard.port}"
-            )
+            host = self.config.temboard.hostname
+            if "." not in host:  # not FQDN, try bind address.
+                host = self.config.temboard.address
+            url = f"https://{host}:{self.config.temboard.port}"
+            logger.debug("Guessed external URL.  url=%s", url)
+            self.config["temboard"]["external_url"] = url
 
         self.config.temboard["external_netloc"] = urlparse(
             self.config.temboard.external_url
