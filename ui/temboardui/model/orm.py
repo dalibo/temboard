@@ -600,7 +600,6 @@ class LoginFailure(Model):
 
     @classmethod
     def select(cls, kind, key):
-        logger.info("Selecting login failures for kind=%s, key=%s", kind, key)
         return Query(cls).from_statement(
             text(QUERIES["login-failure-select"]).bindparams(kind=kind, key=key)
         )
