@@ -8,6 +8,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from argon2.exceptions import InvalidHashError
 from sqlalchemy.orm.exc import NoResultFound
 
 from temboardui.crypto import argon2_hash_password, argon2_verify_password
@@ -44,7 +45,10 @@ def get_role_by_auth(session, role_name, role_password):
         if not argon2_verify_password(role.role_password, role_password):
             raise TemboardUIError(400, f"Wrong user/password for user {role_name}")
         return role
-    except NoResultFound:
+    # needs_password_rehash may raise InvalidHashError on wrong password.
+    # The stored password matches the old hash format but the given password is different.
+    # Executing check_needs_rehash on old hash format will raise InvalidHashError.
+    except (NoResultFound, InvalidHashError):
         raise TemboardUIError(400, f"Wrong user/password for user {role_name}")
 
 
