@@ -56,9 +56,17 @@
           </td>
           <td class="agent">
             <span class="hostport">{{instance.agent_address}}:{{instance.agent_port}}</span>
-            <div class="overflow-ellipsis small text-body-secondary" style="max-width: 150px;" title="Agent version">
-              {% set discover = instance.discover or {} %}
-              temBoard Agent {{discover.get('temboard', {}).get('agent_version', 'unknown')}}
+            {% set discover = instance.discover or {} %}
+            {% set agent_version = discover.get('temboard', {}).get('agent_version', 'unknown') %}
+            <div class="d-flex align-items-center">
+              <div class="overflow-ellipsis small text-body-secondary"
+                  style="max-width:150px;"
+                  title="Agent version">
+                temBoard Agent {{agent_version}}
+              </div>
+              {% if agent_version != 'unknown' and agent_version != temboard_version %}
+              <span class="badge text-bg-danger ms-1">new version available</span>
+              {% endif %}
             </div>
           </td>
           <td class="text-center">

@@ -37,6 +37,7 @@ Ensure you use consistent title format.
 - Isolate cookie from javascript.
 - Hash passwords using argon2.
 - Fix preun scriptlet for bash 4.4 on RHEL8.
+- Alert the user if the agent version is outdated on the Instances Settings and Instances About pages.
 
 
 ## 10.0.0
