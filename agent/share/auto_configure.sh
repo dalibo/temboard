@@ -155,6 +155,8 @@ generate_configuration() {
 	address = 0.0.0.0
 	# Agent bind port.
 	port = ${port}
+	# Set external_url if running behind a proxy.
+	# external_url = https://${TEMBOARD_HOSTNAME}:${port}
 	# Path to SSL Certificate for HTTPS.
 	ssl_cert_file = ${sslcert}
 	# Path to SSL private key for HTTPS.
