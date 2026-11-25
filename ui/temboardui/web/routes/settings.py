@@ -1,3 +1,5 @@
+from importlib.metadata import version
+
 from flask import abort, g, jsonify, render_template, request
 from flask import current_app as app
 
@@ -13,6 +15,7 @@ def settings_instances():
         "settings/instances.html",
         sidebar=True,
         instance_list=orm.Instance.all().with_session(g.db_session).all(),
+        temboard_version=version("temboard"),
     )
 
 
