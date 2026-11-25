@@ -25,6 +25,7 @@ from flask import (
     request,
 )
 from flask import session as flask_session
+from flask.globals import app_ctx
 from flask_session import Session as FlaskSession
 from temboardtoolkit.utils import utcnow
 from werkzeug.exceptions import HTTPException
@@ -119,6 +120,11 @@ def finalize_app():
     u = urlparse(app.temboard.config.temboard.external_url)
     app.config["PREFERRED_URL_SCHEME"] = u.scheme
     app.config["SERVER_NAME"] = u.netloc
+    app.config["APPLICATION_ROOT"] = u.path or "/"
+    # The app context pushed in __main__ was created before SERVER_NAME was
+    # known, hence without URL adapter. Refresh it so that url_for() works
+    # outside requests, e.g. in background workers.
+    app_ctx.url_adapter = app.create_url_adapter(None)
 
     # This middleware registers instance_proxy blueprint, loads g.instance
     # object and provides helpers in app.instance. instance is loaded only for
