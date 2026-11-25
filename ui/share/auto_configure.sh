@@ -108,6 +108,9 @@ generate_configuration() {
 
 	[temboard]
 	port = ${TEMBOARD_PORT-8888}
+	# Set external_url if running behind a proxy.
+	# Required for password reset link and alert notification.
+	# external_url = https://$(hostname --fqdn):${TEMBOARD_PORT-8888}
 	ssl_cert_file = $sslcert
 	ssl_key_file = $sslkey
 	cookie_secret = $cookie_secret
