@@ -1,7 +1,14 @@
 <script setup>
 import { ref } from "vue";
 
-const props = defineProps(["instance_name", "pg_version_summary", "pg_data", "environment", "discover"]);
+const props = defineProps([
+  "temboard_version",
+  "instance_name",
+  "pg_version_summary",
+  "pg_data",
+  "environment",
+  "discover",
+]);
 const settings = ["listen_address", "max_connections", "data_checksums"];
 const components = ref(["psycopg2", "libpq", "bottle", "cryptography"]);
 let postgres = { cluster_name: "", version: "" };
@@ -92,7 +99,12 @@ if (props.discover) {
         <thead class="thead-light">
           <tr>
             <th colspan="2">
-              <h3 class="m-1">temBoard Agent {{ temboard["agent_version"] }}</h3>
+              <h3 class="m-1">
+                temBoard Agent {{ temboard["agent_version"]
+                }}<span class="badge text-bg-danger" v-if="temboard['agent_version'] != temboard_version"
+                  >new version available</span
+                >
+              </h3>
             </th>
           </tr>
         </thead>

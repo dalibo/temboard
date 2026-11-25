@@ -1,4 +1,5 @@
 import logging
+from importlib.metadata import version
 
 from flask import current_app as app
 from flask import g, render_template
@@ -13,6 +14,7 @@ def instance_about():
     app.instance.fetch_status()
     return render_template(
         "instance-about.html",
+        temboard_version=version("temboard"),
         instance_name=g.instance.__str__(),
         pg_data=g.instance.pg_data,
         pg_version_summary=g.instance.pg_version_summary,
