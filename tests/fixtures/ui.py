@@ -19,6 +19,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from selenium.webdriver.firefox.remote_connection import FirefoxRemoteConnection
+from selenium.webdriver.remote.client_config import ClientConfig
 from selenium.webdriver.support import expected_conditions
 from selenium.webdriver.support.ui import Select, WebDriverWait
 from sh import (
@@ -193,8 +194,10 @@ def browser_session(request, ui, ui_url):
 
     logging.getLogger("selenium").setLevel(logging.ERROR)
 
-    connection = FirefoxRemoteConnection(request.config.getoption("--selenium"))
-    connection.set_timeout(30)
+    addr = request.config.getoption("--selenium")
+    connection = FirefoxRemoteConnection(
+        addr, client_config=ClientConfig(remote_server_addr=addr, timeout=30)
+    )
     # Hack to apply timeout to urllib connection pool too.
     connection._conn.connection_pool_kw["timeout"] = 30
     logger.info("Opening browser.")
