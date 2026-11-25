@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from itertools import zip_longest
 from textwrap import dedent
 
+from flask import url_for
 from psycopg2.extensions import AsIs
 from sqlalchemy.exc import DataError, IntegrityError, ProgrammingError
 from sqlalchemy.sql import text
@@ -265,12 +266,11 @@ def notify_state_change(app, check_id, key, value, state, prev_state):
     subject = "[temBoard] {state} {hostname} - {description}".format(
         hostname=hostname, state=state, description=description
     )
-    link = "https://%s:%d/server/%s/%d/alerting/%s" % (
-        app.config.temboard.address,
-        app.config.temboard.port,
-        instance.agent_address,
-        instance.agent_port,
-        check.name,
+    link = url_for(
+        "instance_routes.alerting_check",
+        address=instance.agent_address,
+        port=instance.agent_port,
+        name=check.name,
     )
 
     direction = "➚" if prev_state == "OK" or state == "CRITICAL" else "➘"
