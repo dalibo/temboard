@@ -162,7 +162,7 @@ def test_login_logout(browser, ui_url):
     )
     dropdown_menu = wait.until(
         expected_conditions.visibility_of_element_located(
-            (By.CSS_SELECTOR, "li.nav-item.dropdown a")
+            (By.CSS_SELECTOR, "li.nav-item.dropdown a.dropdown-toggle")
         )
     )
     dropdown_menu.click()
