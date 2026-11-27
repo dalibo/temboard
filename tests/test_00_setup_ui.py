@@ -157,6 +157,9 @@ def test_login_logout(browser, ui_url):
     browser.select("a[href='/settings/instances']")
 
     wait = WebDriverWait(browser, 10)
+    wait.until(
+        lambda driver: driver.execute_script("return document.readyState") == "complete"
+    )
     dropdown_menu = wait.until(
         expected_conditions.visibility_of_element_located(
             (By.CSS_SELECTOR, "li.nav-item.dropdown a")
