@@ -1,4 +1,5 @@
 import json
+import socket
 
 from fixtures.utils import retry_fast
 from sh import temboard_agent
@@ -41,6 +42,16 @@ def test_discover_cli(agent_configured, sudo_pguser):
 
 def test_start(agent):
     res = agent.get("/")
+    assert 404 == res.status_code
+
+
+def test_silent_client(agent, agent_env):
+    # A silent client must not block the agent forever. Otherwise, pending
+    # connections pile up in CLOSE-WAIT.
+    port = int(agent_env["TEMBOARD_PORT"])
+    with socket.create_connection(("0.0.0.0", port)):
+        # Agent handler times out after 10s.
+        res = agent.get("/", timeout=20)
     assert 404 == res.status_code
 
 
