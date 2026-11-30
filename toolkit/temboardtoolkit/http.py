@@ -1,4 +1,5 @@
 import http.client
+import io
 import json
 import logging
 import ssl
@@ -108,8 +109,16 @@ class TemboardClient:
                 logger.debug(">>> %s: %s", name, value)
 
         start_time = time()
-        conn.request(method, path, body, headers)
-        response = conn.getresponse()
+        try:
+            conn.request(method, path, body, headers)
+            response = conn.getresponse()
+            # Read the whole body now to release the socket right away.
+            # Otherwise, the socket is closed only when the caller reads
+            # the response to EOF or on garbage collection, leaving
+            # sockets in CLOSE-WAIT state once the peer closes.
+            response.preload()
+        finally:
+            conn.close()
         duration = time() - start_time
         response.path = path
 
@@ -135,6 +144,16 @@ class TemboardClient:
 
 class TemboardResponse(http.client.HTTPResponse):
     # Extensions to HTTPResponse, inspired by httpx
+
+    _content = None
+
+    def preload(self):
+        self._content = io.BytesIO(super().read())
+
+    def read(self, amt=None):
+        if self._content is None:
+            return super().read(amt)
+        return self._content.read(amt)
 
     def __str__(self):
         return f"{self.status} {self.reason}"
