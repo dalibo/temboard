@@ -58,7 +58,12 @@ class HTTPDService(syncio.Service):
                 )
             )
 
-            self.server.socket = ctx.wrap_socket(self.server.socket, server_side=True)
+            # Defer TLS handshake to the request handler, under its timeout.
+            # Otherwise, a silent client blocks accept() forever and pending
+            # connections pile up in CLOSE-WAIT.
+            self.server.socket = ctx.wrap_socket(
+                self.server.socket, server_side=True, do_handshake_on_connect=False
+            )
         except Exception as e:
             raise UserError(f"Failed to setup SSL: {e}.")
         self.server.timeout = 1
@@ -75,6 +80,18 @@ class HTTPDService(syncio.Service):
 
 
 class CustomWSGIRequestHandler(WSGIRequestHandler):
+    # Socket timeout for TLS handshake and request I/O. Prevents a slow or
+    # silent client from blocking the single-threaded server.
+    timeout = 10
+
+    def handle(self):
+        try:
+            super().handle()
+        except OSError as e:  # Including TimeoutError and SSLError.
+            logger.warning(
+                "Connection error with %s: %s", self.address_string(), e or repr(e)
+            )
+
     def get_environ(self):
         env = super().get_environ()
 
