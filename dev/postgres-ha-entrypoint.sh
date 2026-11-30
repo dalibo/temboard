@@ -100,11 +100,21 @@ _ha_failback() {
     echo "Waiting for primary to come up."
     _retry env PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$PEER_HOST" -U "$POSTGRES_USER" -Aqt -c "SELECT pg_switch_wal();"
     echo "Rewind pgdata to failback."
-    gosu postgres pg_rewind \
+    output="$(gosu postgres pg_rewind \
         --source-server="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@$PEER_HOST:5432/" \
         --target-pgdata="$PGDATA" \
         --write-recovery-conf \
-        --no-ensure-shutdown
+        --no-ensure-shutdown 2>&1)"
+    echo "$output"
+
+    if grep -q "no rewind required" <<<"$output"; then
+        # pg_rewind does not check that local checkpoint is still reachable
+        # from primary WAL. Startup may then fail with "could not locate a
+        # valid checkpoint record". Reset PGDATA from primary to be safe.
+        echo "Resetting PGDATA from $PEER_HOST."
+        find "$PGDATA" -mindepth 1 -delete
+        _ha_init_secondary
+    fi
 }
 
 _retryfast() {
