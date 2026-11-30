@@ -5,16 +5,20 @@ CI release job extracts changes from this file and attaches them as GitHub relea
 Ensure you use consistent title format.
 -->
 
-## Unreleased
+## 10.1.0
 
 **Breaking changes**
 
-- Add `external_url` configuration parameter. It needs to be set for reset
-  password to work properly.
+- Remove bullseye support.
 
 **Other changes**
 
-- Remove bullseye support.
+- ui: New `external_url` config option. Default value is set from fqdn.
+  It needs to be correct for reset password to work properly.
+- Restore duration and size formatting in the statements plugin.
+- Fix sort criteria in the maintenance plugin.
+- Avoid auto-scrolling to the top of the page in the maintenance plugin.
+- Fix psycopg2 error on renaming user.
 - In the instance-has-DBA query, replace SELECT COUNT(1) with SELECT 1.
   COUNT() returns a row even if the user does not have DBA privileges.
 - Queries in the maintenance plugin have been modified to avoid SQL injection possibly
