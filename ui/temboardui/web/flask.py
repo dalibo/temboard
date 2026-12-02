@@ -85,7 +85,7 @@ def create_app(temboard_app):
     app.temboard = temboard_app
     app.static_folder = "static/dist"
     app.static_url_path = "/static"
-    app.template_folder = "templates/flask"
+    app.template_folder = "templates"
     app.jinja_env.undefined = jinja2.StrictUndefined
     app.jinja_env.trim_blocks = True
     SQLAlchemy(app)
