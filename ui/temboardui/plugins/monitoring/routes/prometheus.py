@@ -2,11 +2,10 @@
 from flask import current_app, g, jsonify, request
 
 from ....model import orm
-from ....web.flask import apikey_allowed, instance_proxy, plugin_name
+from ....web.flask import instance_proxy, plugin_name
 
 
 @instance_proxy.route("/monitoring/metrics")
-@apikey_allowed
 @plugin_name("monitoring")
 def get_metrics():
     return current_app.instance.proxy()

@@ -139,7 +139,7 @@ class Role(Model):
     is_active = Column(types.Boolean)
 
     groups = relationship(
-        "Group", secondary=memberships, back_populates="members", lazy="raise"
+        "Group", secondary=memberships, back_populates="members", lazy="select"
     )
 
     def needs_password_rehash(self, password):

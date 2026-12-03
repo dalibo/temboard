@@ -34,7 +34,7 @@ from ..acl import ACLResult, expand_actions
 from ..agentclient import TemboardAgentClient
 from ..application import get_instance
 from ..model import Session
-from ..model.orm import ACLRule, Anonymous, ApiKey, StubRole
+from ..model.orm import ACLRule, Anonymous, ApiKey, Role, StubRole
 from .tornado import serialize_querystring
 from .vitejs import ViteJSExtension
 
@@ -391,6 +391,7 @@ class InstanceMiddleware:
         if not g.instance:
             abort(404)
 
+        func = self.app.view_functions.get(request.endpoint)
         plugin_name = getattr(func, "__plugin_name", None)
         if plugin_name is not None:
             self.check_active_plugin(plugin_name)
