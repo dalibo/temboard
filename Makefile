@@ -193,10 +193,10 @@ CURL=curl --fail --create-dirs --location --silent --show-error
 GH_DOWNLOAD=https://github.com/dalibo/temboard/releases/download/v$(VERSION)
 AGENT_DIST_BASE=agent/dist/temboard-agent
 UI_DIST_BASE=ui/dist/temboard
-download-packages: download-rhel9 download-rhel8  download-deb-bookworm download-deb-noble download-deb-jammy #: Download packages from GitHub release
+download-packages: download-rhel10 download-rhel9 download-rhel8 download-deb-trixie download-deb-bookworm download-deb-noble download-deb-jammy #: Download packages from GitHub release
 download-rhel%:
 	$(CURL) --output-dir agent/dist/ --remote-name $(GH_DOWNLOAD)/temboard-agent-$(VERSION)-1.el$*.noarch.rpm
-	$(CURL) --output-dir ui/dist/ --remote-name $(GH_DOWNLOAD)/temboard-$(VERSION)-1.el$*.noarch.rpm
+	$(CURL) --output-dir ui/dist/ --remote-name $(GH_DOWNLOAD)/temboard-$(VERSION)-1.el$*.x86_64.rpm
 
 DEBIANVERSION=$(shell pep440deb $(VERSION))
 # GitHub replace tilde by dot in asset filename.
@@ -205,21 +205,21 @@ download-deb-%:
 	$(CURL) --output $(AGENT_DIST_BASE)_$(DEBIANVERSION)-0dlb1$*1_all.deb -LO $(GH_DOWNLOAD)/temboard-agent_$(GH_DEBIANVERSION)-0dlb1$*1_all.deb
 	$(CURL) --output $(UI_DIST_BASE)_$(DEBIANVERSION)-0dlb1$*1_amd64.deb -LO $(GH_DOWNLOAD)/temboard_$(GH_DEBIANVERSION)-0dlb1$*1_amd64.deb
 
-publish-packages: publish-rhel publish-deb-bookworm publish-deb-noble publish-deb-jammy  #: Upload packages to Dalibo Labs repositories.
-publish-rhel: copy-rhel9 copy-rhel8
+publish-packages: publish-rhel publish-deb-trixie publish-deb-bookworm publish-deb-noble publish-deb-jammy  #: Upload packages to Dalibo Labs repositories.
+publish-rhel: copy-rhel10 copy-rhel9 copy-rhel8
 	@if expr match "$(VERSION)" ".*[a-z]\+" >/dev/null; then echo 'Refusing to publish prerelease in YUM repository.'; false ; fi
 	@make -C $(YUM_LABS) push createrepos clean
 
 publish-deb-%:
 	@if expr match "$(VERSION)" ".*[a-z]\+" >/dev/null; then echo 'Refusing to publish prerelease in APT repository.'; false ; fi
-	agent/packaging/deb/mkchanges.sh agent/dist/temboard-agent_$(DEBIANVERSION)-0dlb1$*1_all.deb $*
-	ui/packaging/deb/mkchanges.sh ui/dist/temboard_$(DEBIANVERSION)-0dlb1$*1_amd64.deb $*
+	agent/packaging/nfpm/mkchanges.sh agent/dist/temboard-agent_$(DEBIANVERSION)-0dlb1$*1_all.deb $*
+	ui/packaging/nfpm/mkchanges.sh ui/dist/temboard_$(DEBIANVERSION)-0dlb1$*1_amd64.deb $*
 	dput labs agent/dist/temboard-agent_$(DEBIANVERSION)-0dlb1$*1_all_$*.changes ui/dist/temboard_$(DEBIANVERSION)-0dlb1$*1_amd64_$*.changes
 
 copy-rhel%:
 	rm -rvf $(YUM_LABS)/rpms/RHEL$*-x86_64/*.rpm
 	mkdir -p $(YUM_LABS)/rpms/RHEL$*-x86_64/
-	cp -f agent/dist/temboard-agent-$(VERSION)-1.el$*.noarch.rpm ui/dist/temboard-$(VERSION)-1.el$*.noarch.rpm $(YUM_LABS)/rpms/RHEL$*-x86_64/
+	cp -f agent/dist/temboard-agent-$(VERSION)-1.el$*.noarch.rpm ui/dist/temboard-$(VERSION)-1.el$*.x86_64.rpm $(YUM_LABS)/rpms/RHEL$*-x86_64/
 
 docker-build-agent:
 	type pep440deb
