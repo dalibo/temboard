@@ -105,8 +105,8 @@ generate_configuration() {
     local port
     local version
 
-    sudo -u "$SYSUSER" test -r "$sslkey"
-    sudo -u "$SYSUSER" test -r "$sslcert"
+    sudo -u "$SYSUSER" sh -c 'test -r "$1"' sh "$sslkey"
+    sudo -u "$SYSUSER" sh -c 'test -r "$1"' sh "$sslcert"
 
     version="$(temboard-agent --version | sed 's/^/# /')"
     created="$(date)"
@@ -263,7 +263,11 @@ setup_ssl() {
     local name=${1//\//-}
     shift
     local pki
-    read -r pki < <(readlink -e /etc/pki/tls /etc/ssl "$ETCDIR/$name")
+    for path in /etc/pki/tls /etc/ssl "$ETCDIR/$name"; do
+        if pki=$(readlink -e -- "$path"); then
+           break
+        fi
+    done
     pki="${PKIDIR-$pki}"
 
     if [ -f "$pki/certs/ssl-cert-snakeoil.pem" ] && [ -f "$pki/private/ssl-cert-snakeoil.key" ]; then
