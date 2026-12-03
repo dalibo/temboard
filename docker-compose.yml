@@ -8,7 +8,7 @@
 services:
   # The Postgres server to store temBoard data.
   repository:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     ports: ["5432:5432"]
     environment:
       POSTGRES_USER: postgres
@@ -30,7 +30,7 @@ services:
 
   # First instance.
   postgres0:
-    image: &postgres_image postgres:18-alpine
+    image: &postgres_image postgres:19-alpine
     volumes:
     - home0:/var/lib/postgresql
     - run0:/var/run/postgresql

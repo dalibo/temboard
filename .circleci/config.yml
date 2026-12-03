@@ -55,7 +55,7 @@ workflows:
         <<: *e2e
         matrix:
           parameters:
-            pgversion: ["17"]
+            pgversion: ["19"]
             dist: [trixie]
     - e2e:
         <<: *e2e
@@ -266,7 +266,7 @@ jobs:
       pgversion:
         description: "PostgreSQL version for repository."
         type: enum
-        enum: ["18", "17", "16", "15", "14", "13", "12", "11", "10", "9.6", "9.5"]
+        enum: ["19","18", "17", "16", "15", "14", "13", "12", "11", "10", "9.6", "9.5"]
     resource_class: large
     docker:
     - image: ghcr.io/dalibo/buildpack-postgres:<< parameters.dist >>

@@ -19,6 +19,7 @@ class PostgreSQLVersions(dict):
 
     # List of agent supported PostgreSQL versions.
     SUPPORTED_VERSIONS = [
+        "19",
         "18",
         "17",
         "16",
