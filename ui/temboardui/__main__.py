@@ -19,12 +19,16 @@
 
 import sys
 
-from .cli.app import app
-from .model import QUERIES
-from .web.flask import create_app
-
 
 def main(*a, **kw):
+    from multiprocessing import set_start_method
+
+    set_start_method("fork")
+
+    from .cli.app import app
+    from .model import QUERIES
+    from .web.flask import create_app
+
     flask = create_app(app)
     flask.app_context().push()
 
