@@ -4,7 +4,7 @@
 #
 
 [project]
-requires-python = ">=3.9,<3.14"
+requires-python = ">=3.9,<3.15"
 name = "temboard-workspace"
 version = "0.0.0" # never change this.
 classifiers = ["Private :: Do Not Upload"]
