@@ -3,7 +3,7 @@ name = "temboard"
 version = "19.0.0a1"
 description = "temBoard User Interface."
 readme = "README.md"
-requires-python = ">=3.9,<3.14"
+requires-python = ">=3.9,<3.15"
 license = "PostgreSQL"
 authors = [
     {name = "Dalibo", email = "contact@dalibo.com"},
