@@ -14,7 +14,7 @@ components:
 | -------------- | -------------------------------------------|
 | Linux          | Debian 12 and 13, Ubuntu 22.04 and 24.04, RHEL 8, 9 and 10 |
 | Python         | 3.9+                                       |
-| Postgres       | 13 to 18                                   |
+| Postgres       | 13 to 19                                   |
 | Temboard Agent | 9.x and 10.x                                |
 
 Additional notes:
