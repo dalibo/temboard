@@ -612,6 +612,7 @@ class WorkerPool:
 
     def exec_worker(self, module, function, out, *args, **kws):
         # Function wrapper around worker function
+        modfun = f"{module}.{function}"
         try:
             # Reset signal handlers.
             signal.signal(signal.SIGABRT, signal.SIG_DFL)
