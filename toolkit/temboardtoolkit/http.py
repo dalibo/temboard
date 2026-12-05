@@ -54,7 +54,7 @@ class TemboardClient:
         self.port = port
         self.ca_cert_file = ca_cert_file
         self._ssl_context = None
-        self._cookies = set()
+        self._cookies = {}
 
     def __repr__(self):
         return "<{} {}://{}:{} {}>".format(
@@ -84,7 +84,7 @@ class TemboardClient:
 
         headers = headers or {}
         if self._cookies:
-            headers.setdefault("Cookie", "\n".join(self._cookies))
+            headers.setdefault("Cookie", "; ".join(self._cookies.values()))
 
         if body:
             headers["Content-Type"] = "application/json"
@@ -117,10 +117,13 @@ class TemboardClient:
             for name, value in sorted(response.headers.items()):
                 logger.debug("<<< %s: %s", name, value)
 
-        if response.headers["set-cookie"]:
-            cookie = response.headers["set-cookie"]
-            logger.debug("Registering cookie %.16s... in session.", cookie)
-            self._cookies.add(cookie)
+        for cookie in response.headers.get_all("set-cookie", []):
+            # Keep only the name and value, and only the latest value of a
+            # cookie, as a browser would.
+            pair = cookie.split(";", 1)[0].strip()
+            name = pair.split("=", 1)[0]
+            logger.debug("Registering cookie %.16s... in session.", pair)
+            self._cookies[name] = pair
 
         logger.debug("Response from %s in %.3fs: %s.", hostport, duration, response)
 
