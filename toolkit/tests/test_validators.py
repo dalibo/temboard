@@ -101,6 +101,11 @@ def test_port():
     with pytest.raises(ValueError):
         v.port("-1")
 
+    assert 65535 == v.port("65535")
+
+    with pytest.raises(ValueError):
+        v.port("65536")
+
     with pytest.raises(ValueError):
         v.port("80000")
 
