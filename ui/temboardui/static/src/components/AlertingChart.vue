@@ -178,7 +178,6 @@ function drawAlerts(data) {
         shortText = "💥";
         break;
     }
-    text += alert.datetime;
     return {
       series: chart.getLabels()[1],
       x: x,
