@@ -191,7 +191,7 @@ function drawAlerts(data) {
   window.setTimeout(function () {
     $(".dygraph-annotation").each(function () {
       $(this).attr("data-bs-content", $(this).attr("title"));
-      $(this).attr("title", "");
+      this.removeAttribute("title");
     });
     const popoverTriggerList = document.querySelectorAll(".dygraph-annotation");
     [...popoverTriggerList].map(
