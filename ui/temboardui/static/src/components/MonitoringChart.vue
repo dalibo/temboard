@@ -3,6 +3,8 @@ import $ from "jquery";
 import moment from "moment";
 import { onMounted, ref, watch } from "vue";
 
+import { formatDate } from "../utils/date";
+
 const props = defineProps(["graph", "metrics", "from", "to"]);
 const chartEl = ref(null);
 
@@ -31,6 +33,11 @@ function createOrUpdateChart(create) {
     xValueParser: function (x) {
       const m = moment(x);
       return m.toDate().getTime();
+    },
+    axes: {
+      x: {
+        valueFormatter: formatDate,
+      },
     },
     drawCallback: function (g, isInitial) {
       addVisibilityCb(id, g, isInitial);

@@ -24,6 +24,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import DateRangePicker from "../components/DateRangePicker/DateRangePicker.vue";
+import { formatDate } from "../utils/date";
 import { formatDuration } from "../utils/duration";
 
 hljs.registerLanguage("sql", sql);
@@ -263,6 +264,11 @@ function createOrUpdateCharts(data) {
       const m = moment(x);
       return m.toDate().getTime();
     },
+    axes: {
+      x: {
+        valueFormatter: formatDate,
+      },
+    },
     zoomCallback: onChartZoom,
     // change interaction model in order to be able to capture the end of
     // panning
@@ -325,6 +331,9 @@ function createOrUpdateCharts(data) {
       labelsDiv: "legend-chart2",
       colors: cudColors,
       axes: {
+        x: {
+          valueFormatter: formatDate,
+        },
         y: {
           valueFormatter: formatDuration,
           axisLabelFormatter: formatDuration,
@@ -344,6 +353,9 @@ function createOrUpdateCharts(data) {
       labelsDiv: "legend-chart3",
       colors: cudColors,
       axes: {
+        x: {
+          valueFormatter: formatDate,
+        },
         y: {
           valueFormatter: (value) => formatSize({ value }),
           axisLabelFormatter: (value) => formatSize({ value }),
