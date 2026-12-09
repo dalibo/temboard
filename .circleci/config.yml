@@ -41,7 +41,7 @@ workflows:
             codename: [trixie, bookworm, noble, jammy]
         requires: [stage0-dist]
     # Take care of PostgreSQL version dispatch amongst distribution
-    # as documented at https://hub.docker.com/repository/docker/dalibo/buildpack-postgres/general#tags
+    # as documented at https://github.com/dalibo/docker-buildpack-postgres#tags
     - e2e: &e2e
         name: stage2-e2e-pg<< matrix.pgversion >>-<< matrix.dist >>
         requires:
@@ -269,7 +269,7 @@ jobs:
         enum: ["18", "17", "16", "15", "14", "13", "12", "11", "10", "9.6", "9.5"]
     resource_class: large
     docker:
-    - image: dalibo/buildpack-postgres:<< parameters.dist >>
+    - image: ghcr.io/dalibo/buildpack-postgres:<< parameters.dist >>
       environment:
         PGHOST: localhost
         PGPASSWORD: &PGPASSWORD confidentiel
@@ -336,7 +336,7 @@ jobs:
 
   release:
     # Configure secrets of this job in temboard CircleCI context.
-    docker: [{image: dalibo/buildpack-python:bookworm}]
+    docker: [{image: ghcr.io/dalibo/buildpack-python:bookworm}]
     working_directory: *working_directory
     steps:
     - checkout
