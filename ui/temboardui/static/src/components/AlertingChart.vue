@@ -4,6 +4,7 @@ import $ from "jquery";
 import moment from "moment";
 import { inject, onMounted, ref, watch } from "vue";
 
+import { formatDate } from "../utils/date";
 import { stateBgClass, stateIcon } from "../utils/state";
 
 const props = defineProps(["check", "key_", "valueType", "from", "to"]);
@@ -45,6 +46,11 @@ function createOrUpdateChart() {
     xValueParser: function (x) {
       const m = moment(x);
       return m.toDate().getTime();
+    },
+    axes: {
+      x: {
+        valueFormatter: formatDate,
+      },
     },
     // since we show only one key at a time we actually
     // want the series to be stacked
@@ -168,7 +174,7 @@ function drawAlerts(data) {
     if (alert.state == "WARNING" || alert.state == "CRITICAL") {
       text += `${alert.value} > ${alert[alert.state.toLowerCase()]}<br>`;
     }
-    text += alert.datetime;
+    text += formatDate(alert.datetime);
     let shortText = "✅";
     switch (alert.state) {
       case "WARNING":
@@ -178,7 +184,6 @@ function drawAlerts(data) {
         shortText = "💥";
         break;
     }
-    text += alert.datetime;
     return {
       series: chart.getLabels()[1],
       x: x,
@@ -192,7 +197,7 @@ function drawAlerts(data) {
   window.setTimeout(function () {
     $(".dygraph-annotation").each(function () {
       $(this).attr("data-bs-content", $(this).attr("title"));
-      $(this).attr("title", "");
+      this.removeAttribute("title");
     });
     const popoverTriggerList = document.querySelectorAll(".dygraph-annotation");
     [...popoverTriggerList].map(
