@@ -5,6 +5,11 @@ CI release job extracts changes from this file and attaches them as GitHub relea
 Ensure you use consistent title format.
 -->
 
+## Unreleased
+
+- Move SMTP configuration to a dedicated section.
+
+
 ## 10.1.0
 
 **Breaking changes**

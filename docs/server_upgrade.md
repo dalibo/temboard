@@ -12,6 +12,15 @@ and restart the service manually.
 
 -->
 
+## From 10.1 to 19.0
+
+SMTP configuration has been moved to a dedicated section. It is advised to move the
+`smtp` related parameters to this new section. Beware that the `smtp_` prefix needs to
+be removed.
+
+See [smtp configuration](server_configure.md#smtp).
+
+
 ## From 10.0 to 10.1
 
 === "RHEL"
