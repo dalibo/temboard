@@ -38,7 +38,7 @@ workflows:
           <<: *enable-for-tags
         matrix:
           parameters:
-            codename: [trixie, bookworm, noble, jammy]
+            codename: [trixie, bookworm, resolute, noble, jammy]
         requires: [stage0-dist]
     # Take care of PostgreSQL version dispatch amongst distribution
     # as documented at https://github.com/dalibo/docker-buildpack-postgres#tags
@@ -51,6 +51,12 @@ workflows:
           parameters:
             pgversion: ["18"]
             dist: [rockylinux10]
+    - e2e:
+        <<: *e2e
+        matrix:
+          parameters:
+            pgversion: ["17"]
+            dist: [resolute]
     - e2e:
         <<: *e2e
         matrix:
@@ -85,6 +91,7 @@ workflows:
         - stage1-pkg-rockylinux8
         - stage1-pkg-trixie
         - stage1-pkg-bookworm
+        - stage1-pkg-resolute
         - stage1-pkg-noble
         - stage1-pkg-jammy
         filters:
@@ -233,7 +240,7 @@ jobs:
       codename:
         description: "Debian version"
         type: enum
-        enum: [trixie, bookworm, noble, jammy]
+        enum: [trixie, bookworm, resolute, noble, jammy]
     docker: [{image: "ghcr.io/dalibo/buildpack-pkg:<< parameters.codename >>"}]
     working_directory: *working_directory
     environment:
@@ -262,7 +269,7 @@ jobs:
       dist:
         description: "Distribution"
         type: enum
-        enum: [trixie, bookworm, rockylinux10, rockylinux9, rockylinux8]
+        enum: [trixie, bookworm, resolute, rockylinux10, rockylinux9, rockylinux8]
       pgversion:
         description: "PostgreSQL version for repository."
         type: enum

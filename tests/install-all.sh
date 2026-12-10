@@ -34,6 +34,9 @@ guess_disttag() {
 				echo "$VERSION_CODENAME"
 			fi
 			;;
+		ubuntu)
+			echo "$VERSION_CODENAME"
+			;;
 		*)
 			echo "Unsupported distribution $ID." >&2
 			return 1
@@ -45,7 +48,7 @@ guess_pkg_type() {
 	local disttag="$1"
 
 	case "$disttag" in
-		trixie|bookworm)
+		trixie|bookworm|resolute)
 			echo deb
 			;;
 		el*)
