@@ -163,7 +163,23 @@ def finalize_app():
         SESSION_TYPE="cachelib",
     )
     FlaskSession(app)
+    configure_smtp(app.temboard.config)
     return app
+
+
+def configure_smtp(config):
+    # Handle legacy configuration for smtp (ie. copy smtp related parameters from
+    # notifications to smtp section).
+    if config.notifications.smtp_host and config.smtp.host:
+        raise ValueError("Invalid configuration: smtp is configured twice")
+
+    if config.notifications.smtp_host:
+        config.smtp.host = config.notifications.smtp_host
+        config.smtp.port = config.notifications.smtp_port
+        config.smtp.tls = config.notifications.smtp_tls
+        config.smtp.login = config.notifications.smtp_login
+        config.smtp.password = config.notifications.smtp_password
+        config.smtp.from_addr = config.notifications.smtp_from_addr
 
 
 def error_handler(e):
