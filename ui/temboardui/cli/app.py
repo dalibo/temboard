@@ -433,6 +433,14 @@ def list_options_specs():
     yield OptionSpec(s, "password", default="temboard")
     yield OptionSpec(s, "dbname", default="temboard")
 
+    s = "smtp"
+    yield OptionSpec(s, "host", default=None)
+    yield OptionSpec(s, "port", default=None, validator=v.port)
+    yield OptionSpec(s, "tls", default=False, validator=v.boolean)
+    yield OptionSpec(s, "login", default=None)
+    yield OptionSpec(s, "password", default=None)
+    yield OptionSpec(s, "from_addr", default=None)
+
     s = "notifications"
     yield OptionSpec(s, "smtp_host", default=None)
     yield OptionSpec(s, "smtp_port", default=None, validator=v.port)

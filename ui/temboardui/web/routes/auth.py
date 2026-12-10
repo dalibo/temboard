@@ -134,19 +134,15 @@ def json_reset_pwd():
 
             try:
                 send_mail(
-                    host=app.temboard.config.notifications.smtp_host,
-                    port=app.temboard.config.notifications.smtp_port,
+                    host=app.temboard.config.smtp.host,
+                    port=app.temboard.config.smtp.port,
                     subject="temBoard password reset",
                     content=content,
                     emails=[role.role_email],
-                    tls=getattr(app.temboard.config.notifications, "smtp_tls", False),
-                    login=getattr(
-                        app.temboard.config.notifications, "smtp_login", None
-                    ),
-                    password=getattr(
-                        app.temboard.config.notifications, "smtp_password", None
-                    ),
-                    from_addr=app.temboard.config.notifications.smtp_from_addr,
+                    tls=getattr(app.temboard.config.smtp, "tls", False),
+                    login=getattr(app.temboard.config.smtp, "login", None),
+                    password=getattr(app.temboard.config.smtp, "password", None),
+                    from_addr=app.temboard.config.smtp.from_addr,
                 )
 
             except TemboardUIError as e:

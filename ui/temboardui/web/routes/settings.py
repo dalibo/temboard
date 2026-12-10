@@ -51,7 +51,7 @@ def settings_notifications():
     return render_template(
         "settings/notifications.html",
         sidebar=True,
-        email_configured=app.temboard.config.notifications.smtp_host,
+        email_configured=app.temboard.config.smtp.host,
         sms_configured=app.temboard.config.notifications.twilio_account_sid,
     )
 
@@ -63,21 +63,21 @@ def post_test_email():
     if not email:
         abort(400, "Email field is missing.")
 
-    notifications_conf = app.temboard.config.notifications
+    smtp_conf = app.temboard.config.smtp
 
-    if not notifications_conf.smtp_host:
+    if not smtp_conf.host:
         abort(406, "SMTP server is not configured")
 
     send_mail(
-        notifications_conf.smtp_host,
-        notifications_conf.smtp_port,
+        smtp_conf.host,
+        smtp_conf.p_port,
         "temBoard notification test",
         "This is a test",
         email,
-        notifications_conf.smtp_tls,
-        notifications_conf.smtp_login,
-        notifications_conf.smtp_password,
-        notifications_conf.smtp_from_addr,
+        smtp_conf.tls,
+        smtp_conf.login,
+        smtp_conf.password,
+        smtp_conf.from_addr,
     )
     return jsonify({"message": "OK"})
 

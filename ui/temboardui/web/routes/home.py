@@ -32,7 +32,7 @@ def about():
         "SQLAlchemy": versions_info["sqlalchemy"],
         "Instances": instances,
         "Users": roles,
-        "SMTP": app.temboard.config.notifications.smtp_host is not None,
+        "SMTP": app.temboard.config.smtp.host is not None,
         "Twilio": app.temboard.config.notifications.twilio_account_sid is not None,
     }
     temboard_version = versions_info["temboard"]
