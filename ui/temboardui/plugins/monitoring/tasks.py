@@ -216,12 +216,13 @@ def notify_state_change(app, check_id, key, value, state, prev_state):
     # check if at least one notifications transport is configured
     # if it's not the case pass
     notifications_conf = app.config.notifications
-    smtp_host = notifications_conf.smtp_host
-    smtp_port = notifications_conf.smtp_port
-    smtp_tls = notifications_conf.smtp_tls
-    smtp_login = notifications_conf.smtp_login
-    smtp_password = notifications_conf.smtp_password
-    smtp_from_addr = notifications_conf.smtp_from_addr
+    smtp_conf = app.config.smtp
+    smtp_host = smtp_conf.host
+    smtp_port = smtp_conf.port
+    smtp_tls = smtp_conf.tls
+    smtp_login = smtp_conf.login
+    smtp_password = smtp_conf.password
+    smtp_from_addr = smtp_conf.from_addr
 
     if not smtp_host and not notifications_conf.get("twilio_account_sid", None):
         logger.info("No SMTP nor SMS service configured, notification not sent")

@@ -101,34 +101,39 @@ How and where to log.
   Default: `INFO`
 
 
-## `notifications`
+## `smtp`
 
-This section groups SMTP and Twilio parameters to send notifications.
+Configuration for the SMTP service (notifications and forgotten password).
 
 
-  - **smtp_host**
+  - **host**
   SMTP host.
   Default: *empty*
 
-  - **smtp_port**
+  - **port**
   SMTP port.
   Default: *empty*
 
-  - **smtp_tls**
+  - **tls**
   Enable TLS connexion.
   Default: False
 
-  - **smtp_login**
+  - **login**
   SMTP login.
   Default: *empty*
 
-  - **smtp_password**
+  - **password**
   SMTP password.
   Default: *empty*
 
-  - **smtp_from_addr**
+  - **from_addr**
   SMTP from address.
   Default: *empty*
+
+
+## `notifications`
+
+This section is for Twilio parameters to send notifications.
 
   - **twilio_account_sid**
   Twillio account SID.
