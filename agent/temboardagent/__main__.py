@@ -1,12 +1,16 @@
 import sys
 
-from bottle import default_app
-
-from .cli.app import app
-from .web.app import create_app
-
 
 def main():
+    from multiprocessing import set_start_method
+
+    set_start_method("fork")
+
+    from bottle import default_app
+
+    from .cli.app import app
+    from .web.app import create_app
+
     default_app.push(create_app(app))
 
     # Import core HTTP routes
