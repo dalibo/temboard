@@ -207,7 +207,7 @@ jobs:
         description: "RHEL-clone distribution"
         type: enum
         enum: [rockylinux10, rockylinux9, rockylinux8]
-    docker: [{image: "dalibo/buildpack-pkg:<< parameters.codename >>"}]
+    docker: [{image: "ghcr.io/dalibo/buildpack-pkg:<< parameters.codename >>"}]
     working_directory: *working_directory
     steps:
     - checkout
@@ -234,7 +234,7 @@ jobs:
         description: "Debian version"
         type: enum
         enum: [trixie, bookworm, noble, jammy]
-    docker: [{image: "dalibo/buildpack-pkg:<< parameters.codename >>"}]
+    docker: [{image: "ghcr.io/dalibo/buildpack-pkg:<< parameters.codename >>"}]
     working_directory: *working_directory
     environment:
       DEBFULLNAME: CircleCI
@@ -363,7 +363,7 @@ jobs:
             "${args[@]}"
 
   docker:
-    docker: [{image: dalibo/buildpack-pkg:trixie}]
+    docker: [{image: ghcr.io/dalibo/buildpack-pkg:trixie}]
     working_directory: *working_directory
     steps:
     - checkout
