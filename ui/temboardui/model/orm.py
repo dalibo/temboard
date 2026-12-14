@@ -12,6 +12,7 @@ from temboardtoolkit.utils import utcnow
 
 from temboardui.crypto import hash_password, ph
 
+from ..acl import TRN
 from ..version import __version__
 from . import QUERIES
 
@@ -70,6 +71,18 @@ class ApiKey(Model):
     def expired(self):
         return self.edate < utcnow()
 
+    @property
+    def trn(self):
+        return TRN("core", "apikey", str(self.id))
+
+    @property
+    def role_trns(self):
+        return self.trn.parents
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
+
 
 class Plugin(Model):
     __tablename__ = "plugins"
@@ -124,10 +137,9 @@ class Role(Model):
     role_email = Column(types.UnicodeText)
     role_phone = Column(types.UnicodeText)
     is_active = Column(types.Boolean)
-    is_admin = Column(types.Boolean)
 
     groups = relationship(
-        "Group", secondary=memberships, back_populates="members", lazy="raise"
+        "Group", secondary=memberships, back_populates="members", lazy="select"
     )
 
     def needs_password_rehash(self, password):
@@ -154,7 +166,6 @@ class Role(Model):
                     Role.role_email,
                     Role.role_phone,
                     Role.is_active,
-                    Role.is_admin,
                     Group.id,
                     Group.name,
                     Environment.id,
@@ -182,7 +193,6 @@ class Role(Model):
                     Role.role_email,
                     Role.role_phone,
                     Role.is_active,
-                    Role.is_admin,
                     Group.id,
                     Group.name,
                     Environment.id,
@@ -204,7 +214,7 @@ class Role(Model):
             active=self.is_active,
             admin=self.is_admin,
             groups=[g.name for g in self.groups],
-            environments=[g.environment.name for g in self.groups],
+            environments=[g.environment.name for g in self.groups if g.environment],
         )
 
     def select_environments(self):
@@ -220,6 +230,29 @@ class Role(Model):
             .bindparams(role_name=self.role_name)
             .columns(Instance.__mapper__.c.values())
         )
+
+    @property
+    def is_admin(self):
+        for gr in self.groups:
+            if gr.name == "admins":
+                return True
+        return False
+
+    @property
+    def trn(self):
+        return TRN("core", "user", self.role_name)
+
+    @property
+    def role_trns(self):
+        trns = set()
+        trns.update(self.trn.parents)
+        for g in self.groups:
+            trns.update(g.trn.parents)
+        return list(trns)
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
 
 
 class StubRole:
@@ -274,11 +307,19 @@ class Group(Model):
             group=self.name, role=username
         )
 
-    @classmethod
-    def delete_member(self, name, username):
+    @staticmethod
+    def delete_member(name, username):
         return text(QUERIES["group-delete-membership"]).bindparams(
             group=name, role=username
         )
+
+    @property
+    def trn(self):
+        return TRN("core", "group", self.name)
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
 
 
 class Environment(Model):
@@ -350,6 +391,14 @@ class Environment(Model):
             color=self.color,
             dba_group=self.dba_group.name,
         )
+
+    @property
+    def trn(self):
+        return TRN("core", "environment", self.name)
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
 
 
 class Instance(Model):
@@ -576,6 +625,18 @@ class Instance(Model):
         logger.debug("New etag. old=%s new=%s", self.discover_etag, etag)
         return True
 
+    @property
+    def trn(self):
+        return TRN(
+            "core",
+            "instance",
+            f"{self.environment.name}/{self.agent_address}:{self.agent_port}",
+        )
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
+
 
 class LoginFailureKind(enum.Enum):
     ACCOUNT = "account"
@@ -613,3 +674,69 @@ class LoginFailure(Model):
         return text(QUERIES["login-failure-delete"]).bindparams(
             ip=ip, username=username
         )
+
+
+class ACLRule(Model):
+    __tablename__ = "acl"
+    __table_args__ = {"schema": "application"}
+
+    id = Column(types.BigInteger, primary_key=True)
+    role = Column(types.UnicodeText)
+    action = Column(types.UnicodeText)
+    resource = Column(types.UnicodeText)
+    deny = Column(types.Boolean)
+    cdate = Column(types.TIMESTAMP(timezone=True))
+    origin = Column(types.UnicodeText)
+
+    @classmethod
+    def insert(cls, role, action, resource, deny=False):
+        return Query(cls).from_statement(
+            text(QUERIES["acl-insert"]).bindparams(
+                role=role, action=action, resource=resource, deny=deny
+            )
+        )
+
+    @classmethod
+    def delete(cls, role, action, resource):
+        return Query(cls).from_statement(
+            text(QUERIES["acl-delete"]).bindparams(
+                role=role, action=action, resource=resource
+            )
+        )
+
+    @classmethod
+    def rename_role(cls, before, after):
+        before = str(TRN("core", "group", before))
+        after = str(TRN("core", "group", after))
+        return Query(cls).from_statement(
+            text(QUERIES["acl-rename-role"]).bindparams(before=before, after=after)
+        )
+
+    @classmethod
+    def rename_resource(cls, before, after):
+        before = str(TRN("core", "instance", before))
+        after = str(TRN("core", "instance", after))
+        return Query(cls).from_statement(
+            text(QUERIES["acl-rename-resource"]).bindparams(before=before, after=after)
+        )
+
+    @classmethod
+    def match(cls, roles, actions, resources):
+        return Query(cls).from_statement(
+            text(QUERIES["acl-get"]).bindparams(
+                roles=roles, actions=actions, resources=resources
+            )
+        )
+
+    def __repr__(self):
+        return f"<ACLRule deny={self.deny} {self.role} for {self.action} on {self.resource}>"
+
+
+class Anonymous:
+    @staticmethod
+    def trn():
+        return TRN("*", "*", "*")
+
+    @staticmethod
+    def role_trns():
+        return [Anonymous.trn()]
