@@ -2,12 +2,13 @@ from flask import current_app as app
 from flask import g, jsonify, redirect
 
 from ...model.orm import Instance
-from ..flask import admin_required, anonymous_allowed
+from ..flask import admin_required, check_acl, uses_acl
 
 
 @app.route("/")
-@anonymous_allowed
+@uses_acl
 def index():
+    check_acl()
     if g.current_user:
         return redirect("/home")
     return redirect("/login")

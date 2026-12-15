@@ -30,10 +30,11 @@ from flask_session import Session as FlaskSession
 from temboardtoolkit.utils import utcnow
 from werkzeug.exceptions import HTTPException
 
+from ..acl import expand_actions
 from ..agentclient import TemboardAgentClient
 from ..application import get_instance
 from ..model import Session
-from ..model.orm import ApiKey, Role, StubRole
+from ..model.orm import ACLRule, Anonymous, ApiKey, Role, StubRole
 from .tornado import serialize_querystring
 from .vitejs import ViteJSExtension
 
@@ -307,6 +308,7 @@ class AuthMiddleware:
     def init_app(self, app):
         app.user = self
         app.before_request(self.before)
+        app.after_request(self.after)
 
         @app.context_processor
         def inject_user():
@@ -320,6 +322,10 @@ class AuthMiddleware:
         func = self.app.view_functions.get(request.endpoint)
         if not func:
             abort(404)
+
+        if getattr(func, "__uses_acl", False):
+            # Route has been marked as ACL migrated, skip further auth checks.
+            return
 
         apikey_allowed = getattr(func, "__apikey_allowed", False)
         if apikey_allowed and g.apikey:
@@ -335,6 +341,16 @@ class AuthMiddleware:
         if admin_required and not g.current_user.is_admin:
             logger.debug("Refusing access to non-admin user.")
             abort(403)
+
+    def after(self, response):
+        func = self.app.view_functions.get(request.endpoint)
+        uses_acl = getattr(func, "__uses_acl", False)
+        acl_checked = getattr(g, "acl_checked", False)
+        if uses_acl and not acl_checked:
+            raise RuntimeError(
+                "ACL migrated route was not checked for ACL. %s" % request.endpoint
+            )
+        return response
 
 
 class UserMiddleware:
@@ -527,6 +543,32 @@ def plugin_name(name):
         return func
 
     return decorator
+
+
+def check_acl():
+    """
+    Checking if the current user is authorized to access route.
+    """
+    g.acl_checked = True
+    roles = [str(trn) for trn in Anonymous.role_trns()]
+    resources = ["*"]
+    authorized_action = f"{request.method}:{request.url_rule.rule}"
+    rules = (
+        ACLRule.match(roles, expand_actions(authorized_action), resources)
+        .with_session(g.db_session)
+        .all()
+    )
+    denies = [s for s in rules if s.deny]
+    # If no matching rule or if any deny rule matches, access is forbidden.
+    # Deny takes precedence over allow
+    if not rules or denies:
+        abort(403)
+
+
+def uses_acl(func):
+    # Decorator marking a route as ACL checked.
+    func.__uses_acl = True
+    return func
 
 
 def transaction(func):

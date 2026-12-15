@@ -12,6 +12,7 @@ from temboardtoolkit.utils import utcnow
 
 from temboardui.crypto import hash_password, ph
 
+from ..acl import TRN
 from ..version import __version__
 from . import QUERIES
 
@@ -613,3 +614,42 @@ class LoginFailure(Model):
         return text(QUERIES["login-failure-delete"]).bindparams(
             ip=ip, username=username
         )
+
+
+class ACLRule(Model):
+    __tablename__ = "acl"
+    __table_args__ = {"schema": "application"}
+
+    id = Column(types.BigInteger, primary_key=True)
+    role = Column(types.UnicodeText)
+    action = Column(types.UnicodeText)
+    resource = Column(types.UnicodeText)
+    deny = Column(types.Boolean)
+    cdate = Column(types.TIMESTAMP(timezone=True))
+    origin = Column(types.UnicodeText)
+
+    @classmethod
+    def match(cls, roles, actions, resources):
+        return Query(cls).from_statement(
+            text(QUERIES["acl-get"]).bindparams(
+                roles=roles, actions=actions, resources=resources
+            )
+        )
+
+    def __repr__(self):
+        # representation follows the GRANT REVOKE style
+        deny = "deny" if self.deny else "allow"
+        for_from = "from" if self.deny else "for"
+        return (
+            f"<ACLRule {deny} {self.action} on {self.resource} {for_from} {self.role}>"
+        )
+
+
+class Anonymous:
+    @staticmethod
+    def trn():
+        return TRN("*", "*", "*")
+
+    @staticmethod
+    def role_trns():
+        return [Anonymous.trn()]
