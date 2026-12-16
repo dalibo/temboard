@@ -366,7 +366,7 @@ Each file contains the code to execute to upgrade to this version.
 To create a new version, put a new file in `temboardui/model/versions/`
 prefixed with a discrete number following the last version. The prefix should include
 the version number. For example, the name for files added in version 19 could look like
-`190_add-foo-column.sql` and `191_remove-bar-column.sql`.
+`1900_add-foo-column.sql` and `1901_remove-bar-column.sql`.
 
 That's all. Use `temboard migratedb` to check and upgrade temBoard repository.
 

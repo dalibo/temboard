@@ -10,26 +10,41 @@ CREATE TABLE roles (
 );
 
 CREATE TABLE groups (
-	group_name TEXT NOT NULL,
-	group_description TEXT,
-	group_kind TEXT NOT NULL,
-	CHECK (group_kind IN ('instance', 'role')),
-	PRIMARY KEY (group_name, group_kind)
+	id SERIAL PRIMARY KEY,
+	name TEXT NOT NULL UNIQUE,
+	description TEXT,
+	cdate TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE environments (
+	id SERIAL PRIMARY KEY,
+	name TEXT UNIQUE NOT NULL,
+	description TEXT,
+	color TEXT,
+	cdate TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+	dba_group_id INTEGER REFERENCES groups(id) ON DELETE CASCADE NOT NULL
+);
+
+CREATE TABLE memberships (
+	id SERIAL PRIMARY KEY,
+	role_name TEXT NOT NULL REFERENCES roles(role_name) ON DELETE CASCADE,
+	group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+	cdate TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+	UNIQUE (role_name, group_id)
 );
 
 CREATE TABLE instances (
 	agent_address TEXT NOT NULL,
 	agent_port INTEGER NOT NULL,
-	agent_key TEXT,
 	hostname TEXT NOT NULL,
-	cpu INTEGER,
-	memory_size BIGINT,
 	pg_port INTEGER,
-	pg_version TEXT,
-	pg_version_summary TEXT,
-	pg_data TEXT,
 	notify BOOLEAN DEFAULT true,
 	comment TEXT DEFAULT '',
+	cdate TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+	discover JSONB,
+	discover_date TIMESTAMP WITH TIME ZONE,
+	discover_etag TEXT,
+	environment_id INTEGER REFERENCES environments(id) NOT NULL,
 	PRIMARY KEY (agent_address, agent_port)
 );
 
@@ -41,44 +56,26 @@ CREATE TABLE plugins (
 	FOREIGN KEY (agent_address, agent_port) REFERENCES instances (agent_address, agent_port) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
-CREATE TABLE instance_groups (
-	agent_address TEXT NOT NULL,
-	agent_port INTEGER NOT NULL,
-	group_name TEXT NOT NULL,
-	group_kind TEXT NOT NULL DEFAULT 'instance' CHECK (group_kind = 'instance'),
-	FOREIGN KEY (agent_address, agent_port) REFERENCES instances (agent_address, agent_port) ON DELETE CASCADE ON UPDATE CASCADE,
-	FOREIGN KEY (group_name, group_kind) REFERENCES groups(group_name, group_kind) ON DELETE CASCADE ON UPDATE CASCADE,
-	PRIMARY KEY (agent_address, agent_port, group_name)
-);
-
-CREATE TABLE role_groups (
-	role_name TEXT NOT NULL,
-	group_name TEXT NOT NULL,
-	group_kind TEXT NOT NULL DEFAULT 'role' CHECK (group_kind = 'role'),
-	PRIMARY KEY (role_name, group_name),
-	FOREIGN KEY (role_name) REFERENCES roles(role_name) ON DELETE CASCADE ON UPDATE CASCADE,
-	FOREIGN KEY (group_name, group_kind) REFERENCES groups(group_name, group_kind) ON DELETE CASCADE ON UPDATE CASCADE
-);
-
-CREATE TABLE access_role_instance (
-	role_group_name TEXT NOT NULL,
-	role_group_kind TEXT NOT NULL DEFAULT 'role' CHECK (role_group_kind = 'role'),
-	instance_group_name TEXT NOT NULL,
-	instance_group_kind TEXT NOT NULL DEFAULT 'instance' CHECK (instance_group_kind = 'instance'),
-	PRIMARY KEY (role_group_name, instance_group_name),
-	FOREIGN KEY (role_group_name, role_group_kind) REFERENCES groups (group_name, group_kind) ON DELETE CASCADE ON UPDATE CASCADE,
-	FOREIGN KEY (instance_group_name, instance_group_kind) REFERENCES groups (group_name, group_kind) ON DELETE CASCADE ON UPDATE CASCADE
-);
-
 GRANT ALL ON ALL TABLES IN SCHEMA application TO temboard;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA application TO temboard;
 GRANT ALL ON SCHEMA application TO temboard;
 
--- Defaults
-INSERT INTO groups VALUES ('default', 'Default instance group', 'instance');
-INSERT INTO groups VALUES ('default', 'Default admin role group', 'role');
-INSERT INTO access_role_instance VALUES ('default', 'role', 'default', 'instance');
+CREATE TABLE apikeys (
+	id SERIAL PRIMARY KEY,
+	secret TEXT NOT NULL UNIQUE,
+	comment TEXT,
+	cdate TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+	edate TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW() + '6 months'::interval
+);
+
+-- Default group
+INSERT INTO groups (name, description) VALUES ('default/dba', 'DBA');
+
+-- Default environment
+INSERT INTO environments (name, description, dba_group_id)
+VALUES ('default', 'Default instance group', (SELECT id FROM application.groups WHERE name = 'default/dba'));
 
 -- Default administrator: admin/admin
 INSERT INTO roles VALUES ('admin', 'xiet7KLumux50Q2dmV/FBue2zqtexElavkVAKnEYN/rw2YLIn51TQsXb3u8FPm4wiuHUTtEjjvBIrtBPAgRMsA==', 'admin@change.me', NULL, true, true);
-INSERT INTO role_groups VALUES ('admin', 'default', 'role');
+INSERT INTO memberships (role_name, group_id)
+VALUES ('admin', (SELECT id FROM application.groups WHERE name = 'default/dba'));
