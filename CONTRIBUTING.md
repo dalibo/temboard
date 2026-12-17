@@ -364,11 +364,46 @@ A version is the name of a file in `temboardui/model/versions`.
 Each file contains the code to execute to upgrade to this version.
 
 To create a new version, put a new file in `temboardui/model/versions/`
-prefixed with a discrete number following the last version. As of now, version
-file must ends with `.sql` and contains valid PostgreSQL SQL.
+prefixed with a discrete number following the last version. The prefix should include
+the version number. For example, the name for files added in version 19 could look like
+`1900_add-foo-column.sql` and `1901_remove-bar-column.sql`.
 
 That's all. Use `temboard migratedb` to check and upgrade temBoard repository.
 
+### Squashing Schema Migration Files
+
+In order to avoid the multiplication of database migration files, it is recommended to
+keep only the files that create objects and get rid of modification commands for
+versions older than the last 2. Modification commands may for example include ALTER or
+CREATE OR REPLACE FUNCTION.
+
+This can be done right after a new release has been published.
+
+The idea is to remove the files added in n-2 version and incorporate / squash the
+changes in "stable" (init) files.
+
+Here's a command to get the list of files that could be squashed:
+
+```
+git ls-tree --name-only <tag> ui/temboardui/model/versions/
+```
+
+!!! note
+
+    `<tag>` should be replaced with the tag name for the target (n-2) version.
+
+!!! warning
+
+    The last file in this list MUST be kept. Only its content can be emptied after being
+    squashed but the file must be present because the migration script will look for
+    this file, based on what's stored in `application.schema_migration_log` table in the
+    repository database.
+
+    The content for the file can for example be:
+
+    SELECT "squashed";
+
+    Files added afterwards should be kept untouched.
 
 ## Building CSS and Javascript
 

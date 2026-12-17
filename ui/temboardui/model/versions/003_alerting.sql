@@ -40,6 +40,7 @@ CREATE TABLE state_changes (
 );
 
 CREATE INDEX idx_state_changes ON state_changes (datetime, check_id, key);
+CREATE INDEX idx_state_changes_key ON state_changes (check_id, key, datetime DESC);
 
 CREATE TABLE check_changes (
   datetime TIMESTAMPTZ,
