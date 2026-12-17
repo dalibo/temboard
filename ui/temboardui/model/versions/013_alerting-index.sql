@@ -1,3 +1,3 @@
-SET search_path TO monitoring, public;
-CREATE INDEX IF NOT EXISTS idx_state_changes_key
-          ON monitoring.state_changes (check_id, key, datetime DESC);
+-- Last migration script before v9.0.1
+-- Squashed into 003_alerting.sql
+SELECT 'squashed';
