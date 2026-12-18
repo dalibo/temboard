@@ -192,3 +192,32 @@ def test_required():
     assert not list(iter_defaults(config.specs))
     with pytest.raises(UserError):
         config.check_required()
+
+
+def test_quoted_value_in_configparser():
+    from temboardtoolkit.app import configparser
+    from temboardtoolkit.configuration import UserError, iter_configparser_values
+
+    parser = configparser.RawConfigParser()
+    parser.read_string(
+        "[section]\n"
+        'quoted = "value"\n'
+        "single = 'value'\n"
+        'leading_double = "value\n'
+        "leading_single = 'value\n"
+    )
+
+    # Only a value wrapped in quotes is refused.
+    with pytest.raises(UserError, match="section.quoted"):
+        list(iter_configparser_values(parser))
+
+    parser.remove_option("section", "quoted")
+    with pytest.raises(UserError, match="section.single"):
+        list(iter_configparser_values(parser))
+
+    parser.remove_option("section", "single")
+    values = {v.name: v.value for v in iter_configparser_values(parser)}
+    assert values == {
+        "section_leading_double": '"value',
+        "section_leading_single": "'value",
+    }
