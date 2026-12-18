@@ -332,8 +332,7 @@ class AuthMiddleware:
             logger.debug("Endpoint authorized by API key.")
             return
 
-        anonymous_allowed = getattr(func, "__anonymous_allowed", False)
-        if not anonymous_allowed and g.current_user is None:
+        if g.current_user is None:
             logger.debug("Refusing anonymous access.")
             abort(401)
 
@@ -516,12 +515,6 @@ class InstanceMiddleware:
         """
         if name not in [p.plugin_name for p in g.instance.plugins]:
             raise abort(403, "Plugin %s not activated." % name)
-
-
-def anonymous_allowed(func):
-    # Decorator marking a route as public.
-    func.__anonymous_allowed = True
-    return func
 
 
 def apikey_allowed(func):

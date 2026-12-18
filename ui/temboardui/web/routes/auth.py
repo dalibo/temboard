@@ -22,10 +22,11 @@ from temboardui.application import get_role_by_auth, send_mail
 from temboardui.crypto import argon2_hash_password
 from temboardui.errors import TemboardUIError
 from temboardui.web import login_throttle
+from temboardui.web.flask import uses_acl
 
 from ...crypto import make_token_serializer
 from ...model import orm
-from ..flask import admin_required, anonymous_allowed, transaction, validating
+from ..flask import admin_required, check_acl, transaction, validating
 
 logger = logging.getLogger(__name__)
 
@@ -38,16 +39,18 @@ def logout():
 
 
 @app.route("/login")
-@anonymous_allowed
+@uses_acl
 def login():
+    check_acl()
     if g.current_user:
         return redirect("/home")
     return render_template("login.html", headerbar=False)
 
 
 @app.route(r"/json/login", methods=["POST"])
-@anonymous_allowed
+@uses_acl
 def json_login():
+    check_acl()
     username = request.json["username"]
     password = request.json["password"]
 
@@ -80,14 +83,16 @@ def json_login():
 
 
 @app.route("/reset-password", methods=["GET"])
-@anonymous_allowed
+@uses_acl
 def reset_password():
+    check_acl()
     return render_template("reset-password.html", headerbar=False)
 
 
 @app.route("/json/reset-password", methods=["POST"])
-@anonymous_allowed
+@uses_acl
 def json_reset_pwd():
+    check_acl()
     if request.method == "POST":
         data = request.json
         identifier = data.get("identifier")
@@ -188,8 +193,9 @@ def get_role_from_reset_token(token):
 
 
 @app.route("/reset-password/<token>", methods=["GET"])
-@anonymous_allowed
+@uses_acl
 def reset_token(token):
+    check_acl()
     try:
         # failfast bad token, before POST validation.
         get_role_from_reset_token(token)
@@ -201,8 +207,9 @@ def reset_token(token):
 
 
 @app.route("/json/reset-password/<token>", methods=["POST"])
-@anonymous_allowed
+@uses_acl
 def json_reset_password(token):
+    check_acl()
     try:
         role = get_role_from_reset_token(token)
     except ValueError as e:

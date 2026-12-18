@@ -20,4 +20,24 @@ INSERT INTO
   application.acl (role, "action", resource)
 VALUES
   -- All users can access root
-  ('trn:temboard:*:*:*', '*:/', '*');
+  ('trn:temboard:*:*:*', '*:/', '*'),
+  -- All users can access login
+  ('trn:temboard:*:*:*', '*:/login', '*'),
+  ('trn:temboard:*:*:*', 'POST:/json/login', '*'),
+  -- All users can access reset password
+  ('trn:temboard:*:*:*', 'GET:/reset-password', '*'),
+  (
+    'trn:temboard:*:*:*',
+    'POST:/json/reset-password',
+    '*'
+  ),
+  (
+    'trn:temboard:*:*:*',
+    'GET:/reset-password/<token>',
+    '*'
+  ),
+  (
+    'trn:temboard:*:*:*',
+    'POST:/json/reset-password/<token>',
+    '*'
+  );
