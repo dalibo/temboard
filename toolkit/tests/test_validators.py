@@ -95,6 +95,14 @@ def test_syslog_facility():
         v.syslogfacility("pouet")
 
 
+def test_phone():
+    assert "+33612345678" == v.phone("+33612345678")
+
+    for raw in ("0612345678", "+33abc", "+33612345678 ", "+"):
+        with pytest.raises(ValueError):
+            v.phone(raw)
+
+
 def test_port():
     assert 8080 == v.port("8080")
 
