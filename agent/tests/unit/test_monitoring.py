@@ -402,3 +402,24 @@ def test_open_metrics_from_data():
     assert "node_procs_blocked 0\n" in text
     assert "node_procs_running 6\n" in text
     assert "xnode_procs_total 2500\n" in text
+
+
+def test_parse_primary_conninfo():
+    from psycopg2.extensions import parse_dsn
+    from temboardagent.plugins.monitoring.probes import parse_primary_conninfo
+
+    pci = (
+        "primary_conninfo = 'host=primary.example port=5433 user=repl "
+        "password=''pass word'' sslmode=require application_name=standby1'"
+    )
+
+    dsn = parse_dsn(parse_primary_conninfo(pci))
+
+    # Only connection parameters are kept and values with spaces are intact.
+    assert {
+        "host": "primary.example",
+        "port": "5433",
+        "user": "repl",
+        "password": "pass word",
+        "sslmode": "require",
+    } == dsn
