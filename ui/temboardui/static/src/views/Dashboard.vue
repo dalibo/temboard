@@ -487,11 +487,11 @@ onMounted(() => {
               <template v-if="status">
                 <span
                   v-if="status.postgres.primary && status.postgres.is_standby"
-                  class="badge badge-secondary"
+                  class="badge text-bg-secondary"
                   :title="status.postgres.primary_conninfo"
                   >secondary</span
                 >
-                <span v-else class="badge badge-primary">primary</span>
+                <span v-else class="badge text-bg-primary">primary</span>
               </template>
             </div>
             <div class="small text-center">
