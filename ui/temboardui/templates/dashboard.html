@@ -13,7 +13,7 @@
       'pgPort': '{{ instance.pg_port }}',
       'plugins': {{ instance.plugins | map(attribute='plugin_name') | list }}
     }"
-    :discover="{{ instance.discover }}"
+    :discover='{{ instance.discover | tojson }}'
     :jdata-history="{{ history }}"
     :initial-data="{{ dashboard }}"
   />
