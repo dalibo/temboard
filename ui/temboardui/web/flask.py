@@ -214,7 +214,10 @@ def error_handler(e):
     else:
         template = "error.html"
 
-    return render_template(template, message=error, code=status_code, **template_vars)
+    return (
+        render_template(template, message=error, code=status_code, **template_vars),
+        status_code,
+    )
 
 
 def is_json(path):
