@@ -61,6 +61,15 @@ function setLastTPS(last_value) {
   tps_last.value = last_value || "N/A";
 }
 
+function formatBytes(bytes) {
+  const sizes = ["B", "KB", "MB", "GB", "TB"];
+  if (bytes == 0) {
+    return "0 B";
+  }
+  const i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
+  return Math.round(bytes / Math.pow(1024, i), 2) + " " + sizes[i];
+}
+
 defineExpose({ fetchLoad1, fetchTPS });
 </script>
 
@@ -92,13 +101,21 @@ defineExpose({ fetchLoad1, fetchTPS });
             </strong>
           </p>
           <p class="mb-0 small">
-            <span
-              class="badge border text-body-secondary me-1"
-              :title="'Instance in environment ' + instance.environment"
-              >{{ instance.environment }}</span
-            >
-            <span class="pg_version" :class="{ 'text-body-secondary': !instance.pg_version_summary }">{{
+            <span class="pg_version me-1" :class="{ 'text-body-secondary': !instance.pg_version_summary }">{{
               instance.pg_version_summary || "Unknown version"
+            }}</span>
+            <span
+              v-if="instance.is_standby"
+              class="badge text-bg-secondary me-1"
+              v-b-tooltip.body="
+                `Replication lag:
+              ${formatBytes(instance.replication_lag_bytes)}`
+              "
+              >standby</span
+            >
+            <span v-else class="badge text-bg-primary me-1">primary</span>
+            <span class="badge border text-body-secondary" :title="'Instance in environment ' + instance.environment">{{
+              instance.environment
             }}</span>
           </p>
           <Checks :instance="instance"></Checks>

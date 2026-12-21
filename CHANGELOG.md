@@ -8,6 +8,7 @@ Ensure you use consistent title format.
 ## Unreleased
 
 - Move SMTP configuration to a dedicated section.
+- Display replication role (primary / standby) in home page.
 
 
 ## 10.1.0

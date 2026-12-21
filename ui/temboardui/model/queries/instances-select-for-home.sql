@@ -21,6 +21,23 @@ WITH availability AS (
 	JOIN monitoring.hosts AS h ON h.host_id = i.host_id
 	WHERE check_states.state = 'WARNING' OR check_states.state = 'CRITICAL'
 	WINDOW states AS (PARTITION BY checks.check_id ORDER BY check_states.state DESC)
+), instance_role AS (
+	SELECT
+		h.hostname,
+		i.port AS pg_port,
+		i.standby
+	FROM monitoring.hosts AS h
+	JOIN monitoring.instances AS i ON i.host_id = h.host_id
+),
+replication_lag AS (
+	SELECT DISTINCT ON (h.hostname, i.port)
+		h.hostname,
+		i.port AS pg_port,
+		(m.record).lag AS replication_lag_bytes
+	FROM monitoring.metric_replication_lag_current AS m
+	JOIN monitoring.instances AS i ON i.instance_id = m.instance_id
+	JOIN monitoring.hosts AS h ON h.host_id = i.host_id
+	ORDER BY h.hostname, i.port, m.datetime DESC
 )
 SELECT DISTINCT
   i.agent_address,
@@ -32,6 +49,8 @@ SELECT DISTINCT
   i.discover->'postgres'->'version' AS pg_version,
   i.discover->'postgres'->'version_summary' AS pg_version_summary,
   ia.available AS available,
+	ir.standby AS is_standby,
+	rl.replication_lag_bytes,
   e.name AS environment,
   COALESCE(jsonb_agg(DISTINCT jsonb_build_object('name', alerts.name, 'description', alerts.description, 'state', alerts.state))
 	  FILTER (WHERE alerts.name IS NOT NULL), '[]'::jsonb) AS checks,
@@ -44,7 +63,9 @@ JOIN application.environments AS e ON e.id = i.environment_id
 JOIN application.groups AS g ON g.id = e.dba_group_id
 JOIN application.memberships AS ms ON ms.group_id = g.id
 LEFT OUTER JOIN availability AS ia ON ia.hostname = i.hostname AND ia.pg_port = i.pg_port
+LEFT OUTER JOIN instance_role AS ir ON ir.hostname = i.hostname AND ir.pg_port = i.pg_port
 LEFT OUTER JOIN alerts ON alerts.hostname = i.hostname AND alerts.pg_port = i.pg_port
+LEFT OUTER JOIN replication_lag AS rl ON rl.hostname = i.hostname AND rl.pg_port = i.pg_port
 WHERE
   ms.role_name = :role_name
-GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9
+GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
