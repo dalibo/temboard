@@ -121,6 +121,13 @@ def test_nday():
     assert type(v.nday("1")) is int
 
 
+def test_timeout():
+    assert 120 == v.timeout("120")
+
+    with pytest.raises(ValueError):
+        v.timeout("0")
+
+
 def test_fqdn():
     valid_hostname = [
         "a",

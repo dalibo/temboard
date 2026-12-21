@@ -38,6 +38,11 @@ This is the main section grouping core parameters :
   certifcate checks.
   Default: *empty*
 
+  - **agent_timeout**
+  How long the UI waits for the answer of an agent, in seconds. Increase it if
+  queries on large databases, such as the bloat of a schema, take longer.
+  Default: 30
+
   - **cookie_secret**
   Secret key used to crypt cookie content.
   Default: *empty*;

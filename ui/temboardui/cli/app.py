@@ -411,6 +411,7 @@ def list_options_specs():
     yield OptionSpec(s, "ssl_cert_file", default=None, validator=v.file_)
     yield OptionSpec(s, "ssl_key_file", default=None, validator=v.file_)
     yield OptionSpec(s, "ssl_ca_cert_file", validator=v.file_)
+    yield OptionSpec(s, "agent_timeout", default=30, validator=v.timeout)
     yield OptionSpec(
         s, "signing_private_key", default="signing-private.pem", validator=v.path
     )

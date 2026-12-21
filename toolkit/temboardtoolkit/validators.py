@@ -180,6 +180,15 @@ def nday(raw):
     return nday
 
 
+def timeout(raw):
+    timeout = int(raw)
+
+    if timeout < 1:
+        raise ValueError("Timeout must be at least one second")
+
+    return timeout
+
+
 def url(raw):
     url = urlparse(raw)
     if not url.scheme.startswith("http"):

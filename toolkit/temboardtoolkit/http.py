@@ -48,12 +48,13 @@ class TemboardClient:
             host, port, scheme=scheme, ca_cert_file=config.temboard.ssl_ca_cert_file
         )
 
-    def __init__(self, host, port, ca_cert_file=None, scheme="https"):
+    def __init__(self, host, port, ca_cert_file=None, scheme="https", timeout=30):
         """If ca_cert_file is None, HTTPS connection is unverified."""
         self.scheme = scheme
         self.host = host
         self.port = port
         self.ca_cert_file = ca_cert_file
+        self.timeout = timeout
         self._ssl_context = None
         self._cookies = set()
 
@@ -98,10 +99,12 @@ class TemboardClient:
 
         if "https" == self.scheme:
             conn = http.client.HTTPSConnection(
-                self.host, self.port, context=self.ssl_context, timeout=30
+                self.host, self.port, context=self.ssl_context, timeout=self.timeout
             )
         else:
-            conn = http.client.HTTPConnection(self.host, self.port, timeout=30)
+            conn = http.client.HTTPConnection(
+                self.host, self.port, timeout=self.timeout
+            )
         conn.response_class = TemboardResponse
 
         if self.log_headers:

@@ -8,6 +8,7 @@ Ensure you use consistent title format.
 ## Unreleased
 
 - Move SMTP configuration to a dedicated section.
+- ui: New `agent_timeout` config option, for agents that need more than 30 seconds to answer.
 
 
 ## 10.1.0

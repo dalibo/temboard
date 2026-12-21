@@ -17,10 +17,19 @@ class TemboardAgentClient(TemboardClient):
             port,
             ca_cert_file=config.temboard.ssl_ca_cert_file,
             username=username,
+            timeout=config.temboard.agent_timeout,
         )
 
-    def __init__(self, signing_key, host, port, ca_cert_file=None, username="temboard"):
-        super().__init__(host, port, ca_cert_file)
+    def __init__(
+        self,
+        signing_key,
+        host,
+        port,
+        ca_cert_file=None,
+        username="temboard",
+        timeout=30,
+    ):
+        super().__init__(host, port, ca_cert_file, timeout=timeout)
         self.signing_key = signing_key
         self.username = username
 
