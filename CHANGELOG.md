@@ -9,6 +9,7 @@ Ensure you use consistent title format.
 
 - Move SMTP configuration to a dedicated section.
 - Display replication role (primary / standby) in home page.
+- Display replication info in dashboard page.
 
 
 ## 10.1.0
