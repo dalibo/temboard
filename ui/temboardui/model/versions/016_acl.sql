@@ -41,3 +41,17 @@ VALUES
     'POST:/json/reset-password/<token>',
     '*'
   );
+
+
+-- Insert ACL for all existing dba groups
+-- e.g. : mass/dba => "trn:temboard:core:group:mass/dba" "*" "trn:temboard:core:instance:mass"
+-- All dba users have access to their respective instances
+INSERT INTO
+  application.acl (role, "action", resource)
+SELECT
+  'trn:temboard:core:group:' || g.name AS role,
+  '*' AS "action",
+  'trn:temboard:core:instance:' || e.name AS resource
+FROM
+  application.groups g
+  JOIN application.environments e ON g.id = e.dba_group_id;

@@ -30,7 +30,7 @@ from flask_session import Session as FlaskSession
 from temboardtoolkit.utils import utcnow
 from werkzeug.exceptions import HTTPException
 
-from ..acl import expand_actions
+from ..acl import ACLResult, expand_actions
 from ..agentclient import TemboardAgentClient
 from ..application import get_instance
 from ..model import Session
@@ -332,7 +332,7 @@ class AuthMiddleware:
             logger.debug("Endpoint authorized by API key.")
             return
 
-        if g.current_user is None:
+        if isinstance(g.current_user, Anonymous):
             logger.debug("Refusing anonymous access.")
             abort(401)
 
@@ -342,6 +342,9 @@ class AuthMiddleware:
             abort(403)
 
     def after(self, response):
+        # Skip ACL check for common error responses.
+        if response.status_code >= 400:
+            return response
         func = self.app.view_functions.get(request.endpoint)
         uses_acl = getattr(func, "__uses_acl", False)
         acl_checked = getattr(g, "acl_checked", False)
@@ -365,14 +368,14 @@ class UserMiddleware:
         app.before_request(self.before)
 
     def before(self):
+        g.current_user = Anonymous()
         username = flask_session.get("username", None)
-        if username is None:
-            g.current_user = None
-        else:
-            g.current_user = (
+        if username:
+            if role := (
                 Role.get_active(username).with_session(g.db_session).one_or_none()
-            )
-            if g.current_user is None:
+            ):
+                g.current_user = role
+            else:
                 logger.error("No active role found for username: %s", username)
         if getattr(g, "apikey", None):
             g.current_user = StubRole("temboard")
@@ -438,15 +441,17 @@ class InstanceMiddleware:
             abort(404)
 
         func = self.app.view_functions.get(request.endpoint)
-        apikey_allowed = g.apikey and getattr(func, "__apikey_allowed", False)
-        user_allowed = (
-            g.current_user
-            and g.db_session.execute(
-                g.instance.has_dba(g.current_user.role_name)
-            ).scalar()
-        )
-        if not apikey_allowed and not user_allowed:
-            abort(403)
+        if not getattr(func, "__uses_acl", False):
+            # Route is not marked as ACL migrated.
+            apikey_allowed = g.apikey and getattr(func, "__apikey_allowed", False)
+            user_allowed = (
+                g.current_user
+                and g.db_session.execute(
+                    g.instance.has_dba(g.current_user.role_name)
+                ).scalar()
+            )
+            if not apikey_allowed and not user_allowed:
+                abort(403)
 
         plugin_name = getattr(func, "__plugin_name", None)
         if plugin_name is not None:
@@ -543,8 +548,15 @@ def check_acl():
     Checking if the current user is authorized to access route.
     """
     g.acl_checked = True
-    roles = [str(trn) for trn in Anonymous.role_trns()]
-    resources = ["*"]
+    role = g.current_user.trn
+    roles = [str(trn) for trn in g.current_user.role_trns]
+
+    if hasattr(g, "instance") and g.instance is not None:
+        resource = str(g.instance.trn)
+        resources = [str(trn) for trn in g.instance.resource_trns]
+    else:
+        resource = "*"
+        resources = ["*"]
     authorized_action = f"{request.method}:{request.url_rule.rule}"
     rules = (
         ACLRule.match(roles, expand_actions(authorized_action), resources)
@@ -552,10 +564,14 @@ def check_acl():
         .all()
     )
     denies = [s for s in rules if s.deny]
-    # If no matching rule or if any deny rule matches, access is forbidden.
-    # Deny takes precedence over allow
-    if not rules or denies:
-        abort(403)
+
+    if denies:
+        result = ACLResult(role, authorized_action, resource, "denied", rules)
+    elif not rules:
+        result = ACLResult(role, authorized_action, resource, "implicitDeny")
+    else:
+        result = ACLResult(role, authorized_action, resource, rules=rules)
+    result.raise_for_decision()
 
 
 def uses_acl(func):

@@ -1,7 +1,7 @@
 from flask import current_app as app
 from flask import g, jsonify, redirect
 
-from ...model.orm import Instance
+from ...model.orm import Anonymous, Instance
 from ..flask import admin_required, check_acl, uses_acl
 
 
@@ -9,7 +9,7 @@ from ..flask import admin_required, check_acl, uses_acl
 @uses_acl
 def index():
     check_acl()
-    if g.current_user:
+    if not isinstance(g.current_user, Anonymous):
         return redirect("/home")
     return redirect("/login")
 

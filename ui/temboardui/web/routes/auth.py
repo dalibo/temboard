@@ -42,7 +42,7 @@ def logout():
 @uses_acl
 def login():
     check_acl()
-    if g.current_user:
+    if not isinstance(g.current_user, orm.Anonymous):
         return redirect("/home")
     return render_template("login.html", headerbar=False)
 
