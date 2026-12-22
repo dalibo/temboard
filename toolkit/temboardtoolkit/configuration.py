@@ -101,13 +101,13 @@ def iter_configparser_values(parser, filename="config"):
         for name, value in parser.items(section):
             name = f"{section}_{name}"
 
-            if value.startswith('"') and value.startswith('"'):
+            if value.startswith('"') and value.endswith('"'):
                 raise UserError(
                     "You must not quote string in configuration (%s)."
                     % name.replace("_", ".")
                 )
 
-            if value.startswith("'") and value.startswith("'"):
+            if value.startswith("'") and value.endswith("'"):
                 raise UserError(
                     "You must not quote string in configuration (%s)."
                     % name.replace("_", ".")
