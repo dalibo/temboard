@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 from flask import Flask, g
 from temboardui.web import flask as web_flask
@@ -86,3 +88,47 @@ def test_proxy_route_checks_plugin_is_active(monkeypatch, plugin_active):
                 middleware.load_instance_before_request()
 
             assert exc.value.code == 403
+
+
+@pytest.fixture
+def client(monkeypatch):
+    app = web_flask.create_app(SimpleNamespace(debug=False))
+    app.testing = False
+    app.config["VITEJS"] = "http://localhost:5173"
+    # Skip session and authentication.
+    app.before_request_funcs[None] = []
+    app.teardown_request_funcs[None] = []
+
+    @app.before_request
+    def setup_request():
+        g.db_session = FakeDatabaseSession()
+        g.apikey = None
+        g.current_user = None
+
+    blueprint = web_flask.Blueprint(
+        "instance_routes", __name__, url_prefix="/server/<address>/<port>"
+    )
+
+    @blueprint.route("/dashboard")
+    @web_flask.plugin_name("dashboard")
+    def dashboard():
+        return "ok"
+
+    monkeypatch.setattr(web_flask, "instance_routes", blueprint)
+    monkeypatch.setattr(web_flask, "get_instance", lambda *_: None)
+    web_flask.InstanceMiddleware(app)
+    return app.test_client()
+
+
+def test_unknown_instance_returns_404(client):
+    response = client.get("/server/x/9999/dashboard")
+
+    assert response.status_code == 404
+    assert "Page not Found" in response.get_data(as_text=True)
+
+
+def test_html_error_page_keeps_status_code(client):
+    response = client.get("/nosuch")
+
+    assert response.status_code == 404
+    assert "Page not Found" in response.get_data(as_text=True)

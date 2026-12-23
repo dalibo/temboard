@@ -214,7 +214,8 @@ def error_handler(e):
     else:
         template = "error.html"
 
-    return render_template(template, message=error, code=status_code, **template_vars)
+    html = render_template(template, message=error, code=status_code, **template_vars)
+    return html, status_code
 
 
 def is_json(path):
@@ -415,9 +416,11 @@ class InstanceMiddleware:
         address = request.view_args.pop("address")
         port = request.view_args.pop("port")
 
-        g.instance = get_instance(g.db_session, address, port)
-        if not g.instance:
+        instance = get_instance(g.db_session, address, port)
+        if not instance:
+            # Leave g.instance unset, the error page tests its presence.
             abort(404)
+        g.instance = instance
 
         func = self.app.view_functions.get(request.endpoint)
         apikey_allowed = g.apikey and getattr(func, "__apikey_allowed", False)

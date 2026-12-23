@@ -8,6 +8,8 @@ Ensure you use consistent title format.
 ## Unreleased
 
 - Move SMTP configuration to a dedicated section.
+- Fix page loading forever when the agent does not exist, return a 404 error.
+- Send HTML error pages with their HTTP error status instead of 200.
 
 
 ## 10.1.0
