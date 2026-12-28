@@ -30,10 +30,11 @@ from flask_session import Session as FlaskSession
 from temboardtoolkit.utils import utcnow
 from werkzeug.exceptions import HTTPException
 
+from ..acl import ACLResult, expand_actions
 from ..agentclient import TemboardAgentClient
 from ..application import get_instance
 from ..model import Session
-from ..model.orm import ApiKey, Role, StubRole
+from ..model.orm import ACLRule, Anonymous, ApiKey, Role, StubRole
 from .tornado import serialize_querystring
 from .vitejs import ViteJSExtension
 
@@ -214,7 +215,10 @@ def error_handler(e):
     else:
         template = "error.html"
 
-    return render_template(template, message=error, code=status_code, **template_vars)
+    return (
+        render_template(template, message=error, code=status_code, **template_vars),
+        status_code,
+    )
 
 
 def is_json(path):
@@ -304,6 +308,7 @@ class AuthMiddleware:
     def init_app(self, app):
         app.user = self
         app.before_request(self.before)
+        app.after_request(self.after)
 
         @app.context_processor
         def inject_user():
@@ -318,13 +323,16 @@ class AuthMiddleware:
         if not func:
             abort(404)
 
+        if getattr(func, "__uses_acl", False):
+            # Route has been marked as ACL migrated, skip further auth checks.
+            return
+
         apikey_allowed = getattr(func, "__apikey_allowed", False)
         if apikey_allowed and g.apikey:
             logger.debug("Endpoint authorized by API key.")
             return
 
-        anonymous_allowed = getattr(func, "__anonymous_allowed", False)
-        if not anonymous_allowed and g.current_user is None:
+        if isinstance(g.current_user, Anonymous):
             logger.debug("Refusing anonymous access.")
             abort(401)
 
@@ -332,6 +340,19 @@ class AuthMiddleware:
         if admin_required and not g.current_user.is_admin:
             logger.debug("Refusing access to non-admin user.")
             abort(403)
+
+    def after(self, response):
+        # Skip ACL check for common error responses.
+        if response.status_code >= 400:
+            return response
+        func = self.app.view_functions.get(request.endpoint)
+        uses_acl = getattr(func, "__uses_acl", False)
+        acl_checked = getattr(g, "acl_checked", False)
+        if uses_acl and not acl_checked:
+            raise RuntimeError(
+                "ACL migrated route was not checked for ACL. %s" % request.endpoint
+            )
+        return response
 
 
 class UserMiddleware:
@@ -347,14 +368,14 @@ class UserMiddleware:
         app.before_request(self.before)
 
     def before(self):
+        g.current_user = Anonymous()
         username = flask_session.get("username", None)
-        if username is None:
-            g.current_user = None
-        else:
-            g.current_user = (
+        if username:
+            if role := (
                 Role.get_active(username).with_session(g.db_session).one_or_none()
-            )
-            if g.current_user is None:
+            ):
+                g.current_user = role
+            else:
                 logger.error("No active role found for username: %s", username)
         if getattr(g, "apikey", None):
             g.current_user = StubRole("temboard")
@@ -420,15 +441,17 @@ class InstanceMiddleware:
             abort(404)
 
         func = self.app.view_functions.get(request.endpoint)
-        apikey_allowed = g.apikey and getattr(func, "__apikey_allowed", False)
-        user_allowed = (
-            g.current_user
-            and g.db_session.execute(
-                g.instance.has_dba(g.current_user.role_name)
-            ).scalar()
-        )
-        if not apikey_allowed and not user_allowed:
-            abort(403)
+        if not getattr(func, "__uses_acl", False):
+            # Route is not marked as ACL migrated.
+            apikey_allowed = g.apikey and getattr(func, "__apikey_allowed", False)
+            user_allowed = (
+                g.current_user
+                and g.db_session.execute(
+                    g.instance.has_dba(g.current_user.role_name)
+                ).scalar()
+            )
+            if not apikey_allowed and not user_allowed:
+                abort(403)
 
         plugin_name = getattr(func, "__plugin_name", None)
         if plugin_name is not None:
@@ -499,12 +522,6 @@ class InstanceMiddleware:
             raise abort(403, "Plugin %s not activated." % name)
 
 
-def anonymous_allowed(func):
-    # Decorator marking a route as public.
-    func.__anonymous_allowed = True
-    return func
-
-
 def apikey_allowed(func):
     # Decorator allowing a route by apikey auth
     func.__apikey_allowed = True
@@ -524,6 +541,43 @@ def plugin_name(name):
         return func
 
     return decorator
+
+
+def check_acl():
+    """
+    Checking if the current user is authorized to access route.
+    """
+    g.acl_checked = True
+    role = g.current_user.trn
+    roles = [str(trn) for trn in g.current_user.role_trns]
+
+    if hasattr(g, "instance") and g.instance is not None:
+        resource = str(g.instance.trn)
+        resources = [str(trn) for trn in g.instance.resource_trns]
+    else:
+        resource = "*"
+        resources = ["*"]
+    authorized_action = f"{request.method}:{request.url_rule.rule}"
+    rules = (
+        ACLRule.match(roles, expand_actions(authorized_action), resources)
+        .with_session(g.db_session)
+        .all()
+    )
+    denies = [s for s in rules if s.deny]
+
+    if denies:
+        result = ACLResult(role, authorized_action, resource, "denied", rules)
+    elif not rules:
+        result = ACLResult(role, authorized_action, resource, "implicitDeny")
+    else:
+        result = ACLResult(role, authorized_action, resource, rules=rules)
+    result.raise_for_decision()
+
+
+def uses_acl(func):
+    # Decorator marking a route as ACL checked.
+    func.__uses_acl = True
+    return func
 
 
 def transaction(func):

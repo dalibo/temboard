@@ -12,6 +12,7 @@ from temboardtoolkit.utils import utcnow
 
 from temboardui.crypto import hash_password, ph
 
+from ..acl import TRN
 from ..version import __version__
 from . import QUERIES
 
@@ -194,7 +195,11 @@ class Role(Model):
 
     @classmethod
     def get_active(cls, username):
-        return Query(cls).filter(cls.role_name == username, cls.is_active)
+        return (
+            Query(cls)
+            .filter(cls.role_name == username, cls.is_active)
+            .options(orm.contains_eager(cls.groups).contains_eager(Group.environment))
+        )
 
     def asdict(self):
         return dict(
@@ -220,6 +225,18 @@ class Role(Model):
             .bindparams(role_name=self.role_name)
             .columns(Instance.__mapper__.c.values())
         )
+
+    @property
+    def trn(self):
+        return TRN("core", "user", self.role_name)
+
+    @property
+    def role_trns(self):
+        trns = []
+        trns.extend(self.trn.parents)
+        for g in self.groups:
+            trns.extend([trn for trn in g.trn.parents if trn not in trns])
+        return trns
 
 
 class StubRole:
@@ -279,6 +296,10 @@ class Group(Model):
         return text(QUERIES["group-delete-membership"]).bindparams(
             group=name, role=username
         )
+
+    @property
+    def trn(self):
+        return TRN("core", "group", self.name)
 
 
 class Environment(Model):
@@ -504,6 +525,18 @@ class Instance(Model):
         d = self.discover or {}
         return d.get("postgres", {}).get("version_summary")
 
+    @property
+    def trn(self):
+        return TRN(
+            "core",
+            "instance",
+            f"{self.environment.name}/{self.agent_address}:{self.agent_port}",
+        )
+
+    @property
+    def resource_trns(self):
+        return self.trn.parents
+
     def dashboard_url(self, app):
         scheme = "https" if app.config.temboard.ssl_key_file else "http"
         host = app.config.temboard.address
@@ -613,3 +646,80 @@ class LoginFailure(Model):
         return text(QUERIES["login-failure-delete"]).bindparams(
             ip=ip, username=username
         )
+
+
+class ACLRule(Model):
+    __tablename__ = "acl"
+    __table_args__ = {"schema": "application"}
+
+    id = Column(types.BigInteger, primary_key=True)
+    role = Column(types.UnicodeText)
+    action = Column(types.UnicodeText)
+    resource = Column(types.UnicodeText)
+    deny = Column(types.Boolean)
+    cdate = Column(types.TIMESTAMP(timezone=True))
+    origin = Column(types.UnicodeText)
+
+    @classmethod
+    def insert(cls, role, action, resource, deny=False):
+        return Query(cls).from_statement(
+            text(QUERIES["acl-insert"]).bindparams(
+                role=role, action=action, resource=resource, deny=deny
+            )
+        )
+
+    @classmethod
+    def delete(cls, role, action, resource):
+        return Query(cls).from_statement(
+            text(QUERIES["acl-delete"]).bindparams(
+                role=role, action=action, resource=resource
+            )
+        )
+
+    @classmethod
+    def rename_role(cls, before, after):
+        before = str(TRN("core", "group", before))
+        after = str(TRN("core", "group", after))
+        return Query(cls).from_statement(
+            text(QUERIES["acl-rename-role"]).bindparams(before=before, after=after)
+        )
+
+    @classmethod
+    def rename_resource(cls, before, after):
+        before = str(TRN("core", "instance", before))
+        after = str(TRN("core", "instance", after))
+        return Query(cls).from_statement(
+            text(QUERIES["acl-rename-resource"]).bindparams(before=before, after=after)
+        )
+
+    @classmethod
+    def match(cls, roles, actions, resources):
+        return Query(cls).from_statement(
+            text(QUERIES["acl-get"]).bindparams(
+                roles=roles, actions=actions, resources=resources
+            )
+        )
+
+    def __repr__(self):
+        # representation follows the GRANT REVOKE style
+        deny = "deny" if self.deny else "allow"
+        for_from = "from" if self.deny else "for"
+        return (
+            f"<ACLRule {deny} {self.action} on {self.resource} {for_from} {self.role}>"
+        )
+
+
+class Anonymous:
+    def __init__(self):
+        self.role_name = "anonymous"
+
+    @property
+    def trn(self):
+        return TRN("*", "*", "*")
+
+    @property
+    def role_trns(self):
+        return [self.trn]
+
+    def is_admin(self):
+        return False

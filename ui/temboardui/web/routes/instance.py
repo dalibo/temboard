@@ -4,13 +4,15 @@ from importlib.metadata import version
 from flask import current_app as app
 from flask import g, render_template
 
-from ..flask import instance_routes
+from ..flask import check_acl, instance_routes, uses_acl
 
 logger = logging.getLogger(__name__)
 
 
 @instance_routes.route("/about")
+@uses_acl
 def instance_about():
+    check_acl()
     app.instance.fetch_status()
     return render_template(
         "instance-about.html",
