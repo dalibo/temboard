@@ -7,7 +7,7 @@ import os
 from datetime import timedelta
 from io import StringIO
 from ipaddress import ip_address, ip_network
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import jinja2
 from cachelib import FileSystemCache
@@ -53,7 +53,8 @@ class InstanceProxyBlueprint(Blueprint):
         def generic_instance_proxy(**_):
             # Skip the first three segments proxy/adress/port
             *_, path = request.path.split("/", 4)
-            path = f"/{path}"
+            # Flask decodes the path. Quote it again, http.client accepts only ASCII.
+            path = quote(f"/{path}", safe="/+")
 
             response = current_app.instance.request(
                 path,

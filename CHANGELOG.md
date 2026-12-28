@@ -8,6 +8,7 @@ Ensure you use consistent title format.
 ## Unreleased
 
 - Move SMTP configuration to a dedicated section.
+- Fix configuration page when PostgreSQL returns non-ASCII category names.
 
 
 ## 10.1.0
