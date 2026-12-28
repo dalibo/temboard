@@ -6,7 +6,7 @@ import time
 from contextlib import closing
 
 import psycopg2
-from psycopg2.extensions import parse_dsn
+from psycopg2.extensions import make_dsn, parse_dsn
 from psycopg2.extras import PhysicalReplicationConnection
 from temboardtoolkit.utils import utcnow
 
@@ -114,21 +114,19 @@ def parse_primary_conninfo(pci):
     c = c.replace("\\'", "'")
 
     # Keep only compat parameters because we may be bound to an old libpq.
-    well_known_params = [
-        p
-        for p in c.split()
-        if (
-            p.startswith("user")
-            or p.startswith("password")
-            or p.startswith("host")
-            or p.startswith("port")
-            or p.startswith("sslmode")
-        )
-    ]
+    try:
+        parameters = parse_dsn(c)
+    except psycopg2.ProgrammingError as e:
+        raise Exception("Unable to parse primary_conninfo.") from e
 
-    c = " ".join(well_known_params)
+    well_known_params = {
+        k: v
+        for k, v in parameters.items()
+        if k.startswith(("user", "password", "host", "port", "sslmode"))
+    }
 
-    return c
+    # Quote values containing spaces or quotes.
+    return make_dsn(**well_known_params)
 
 
 def get_primary_conninfo(conn):
