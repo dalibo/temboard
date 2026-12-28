@@ -95,7 +95,7 @@ def path(raw):
 
 
 def phone(raw):
-    if not re.match(r"\+[0-9]+", raw):
+    if not re.fullmatch(r"\+[0-9]+", raw):
         raise ValueError("invalid phone number")
     return raw
 
