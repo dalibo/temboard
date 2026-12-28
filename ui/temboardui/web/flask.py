@@ -275,7 +275,7 @@ class APIKeyMiddleware:
 
         try:
             scheme, secret = request.headers["Authorization"].split(None, 1)
-        except TypeError:
+        except ValueError:
             abort(400, "Malformed Authorization header")
 
         if scheme != "Bearer":
