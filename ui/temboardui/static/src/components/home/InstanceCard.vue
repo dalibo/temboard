@@ -88,7 +88,7 @@ defineExpose({ fetchLoad1, fetchTPS });
         <div class="col-md-12">
           <p class="mb-0 overflow-ellipsis">
             <strong>
-              <i class="fa-solid fa-database"></i>
+              <i class="fa" :class="instance.is_standby ? 'fa-clone' : 'fa-database'"></i>
               <a
                 :href="dashboard_url"
                 v-b-tooltip.body="
