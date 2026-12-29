@@ -20,6 +20,8 @@ const totalSize = ref(databases ? databases.total_size : null);
 const nbDb = ref(databases ? databases.databases : null);
 const loadAverage = ref(props.initialData.loadaverage);
 const status = ref(null);
+const replicationLag = ref(null);
+const replicationLagAt = ref(null);
 const totalMemory = ref(0);
 const totalHit = ref(" ");
 const totalCpu = ref(" ");
@@ -72,6 +74,7 @@ function refreshDashboard() {
     success: function (data) {
       window.clearError();
       status.value = data.status;
+      fetchReplicationLag();
       updateDashboard(data);
       updateTps([data]);
       updateLoadaverage([data]);
@@ -83,6 +86,28 @@ function refreshDashboard() {
       }
       window.showError(xhr);
     },
+  });
+}
+
+function fetchReplicationLag() {
+  const end = moment();
+  const start = end.clone().subtract(timeRange, "seconds");
+  const url = [
+    "/server",
+    props.instance.agentAddress,
+    props.instance.agentPort,
+    "monitoring/data/replication_lag",
+  ].join("/");
+  $.get(url, { start: start.toISOString(), end: end.toISOString() }).done((csv) => {
+    const rows = csv.trim().split(/\r?\n/);
+    const last = rows.length > 1 ? rows[rows.length - 1].split(",") : null;
+    if (last && last.length > 1 && last[1] !== "") {
+      replicationLag.value = Number(last[1]);
+      replicationLagAt.value = moment(last[0]);
+    } else {
+      replicationLag.value = null;
+      replicationLagAt.value = null;
+    }
   });
 }
 
@@ -484,15 +509,6 @@ onMounted(() => {
           <div class="col-xl-12 col mb-xl-2">
             <div class="small text-body-secondary text-center">
               {{ discover.postgres.version_summary }}
-              <template v-if="status">
-                <span
-                  v-if="status.postgres.primary && status.postgres.is_standby"
-                  class="badge text-bg-secondary"
-                  :title="status.postgres.primary_conninfo"
-                  >secondary</span
-                >
-                <span v-else class="badge text-bg-primary">primary</span>
-              </template>
             </div>
             <div class="small text-center">
               <b>
@@ -596,7 +612,39 @@ onMounted(() => {
       </div>
     </div>
     <div class="row" v-if="props.discover && props.instance.plugins.includes('monitoring')">
-      <div class="col-8 position-relative">
+      <div class="col-3">
+        <div class="text-center small">Replication</div>
+        <div class="small mt-1" v-if="status">
+          <div class="mb-1">
+            Role:
+            <span class="badge" :class="status.postgres.is_standby ? 'text-bg-secondary' : 'text-bg-primary'">
+              {{ status.postgres.is_standby ? "standby" : "primary" }}
+            </span>
+          </div>
+          <div class="mb-1" v-if="status.postgres.is_standby">
+            Replication lag:
+            <span v-if="replicationLag !== null" :title="`Last measured at: ${replicationLagAt?.format('LLLL')}`">
+              {{ filesize(replicationLag) }}
+            </span>
+            <span v-else class="text-body-secondary">Unavailable</span>
+          </div>
+          <div v-if="!status.postgres.is_standby">
+            <template v-if="status.postgres.replication_slots?.length">
+              Replication slots:
+              <ul>
+                <li v-for="slot in status.postgres.replication_slots" :key="slot.slot_name">
+                  <span :title="`${slot.slot_name} (${slot.slot_type})`">{{ slot.slot_name }}</span>
+                  <span class="badge ms-1" :class="slot.active ? 'text-bg-success' : 'text-bg-secondary'">
+                    {{ slot.active ? "active" : "inactive" }}
+                  </span>
+                </li>
+              </ul>
+            </template>
+            <div v-else class="text-body-secondary fst-italic">No replication slots</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-5 position-relative">
         <div class="text-center small">
           Current status
           <div class="position-absolute top-0 right-0 pe-2">

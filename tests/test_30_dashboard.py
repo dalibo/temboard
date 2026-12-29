@@ -68,4 +68,8 @@ def test_dashboard(browser, registered_agent, ui_url):
 
     browser.select("button#fullscreen").click()  # Go fullscreen
 
+    body = browser.select("body")
+    assert "Role: primary" in body.text
+    assert "No replication slots" in body.text
+
     browser.select("body").send_keys(Keys.ESCAPE)  # Exit fullscreen
