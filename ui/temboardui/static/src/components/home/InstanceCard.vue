@@ -96,7 +96,7 @@ defineExpose({ fetchLoad1, fetchTPS });
                 "
                 class="instance-link"
               >
-                {{ instance.hostname }}:{{ instance.pg_port }}
+                {{ instance.cluster_name }}
               </a>
             </strong>
           </p>

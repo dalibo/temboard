@@ -48,6 +48,7 @@ SELECT DISTINCT
   i.discover->'postgres'->'data_directory' AS pg_data,
   i.discover->'postgres'->'version' AS pg_version,
   i.discover->'postgres'->'version_summary' AS pg_version_summary,
+  i.discover->'postgres'->'cluster_name' AS cluster_name,
   ia.available AS available,
 	ir.standby AS is_standby,
 	rl.replication_lag_bytes,
@@ -68,4 +69,4 @@ LEFT OUTER JOIN alerts ON alerts.hostname = i.hostname AND alerts.pg_port = i.pg
 LEFT OUTER JOIN replication_lag AS rl ON rl.hostname = i.hostname AND rl.pg_port = i.pg_port
 WHERE
   ms.role_name = :role_name
-GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
