@@ -23,7 +23,7 @@ const environmentsFilter = ref(route.query.environments ? route.query.environmen
 const start = ref(moment().subtract(1, "hours"));
 const end = ref(moment());
 const refreshDate = ref(null);
-const refreshInterval = ref(3 * 1000);
+const refreshInterval = ref(60 * 1000);
 
 // Pagination variables
 const currentPage = ref(1);

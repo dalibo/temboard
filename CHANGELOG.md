@@ -8,6 +8,7 @@ Ensure you use consistent title format.
 ## Unreleased
 
 - Move SMTP configuration to a dedicated section.
+- Restore refresh interval to 1 minute for home page.
 
 
 ## 10.1.0
