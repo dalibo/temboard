@@ -116,7 +116,7 @@ if (props.discover) {
           <tr v-if="'plugins' in temboard">
             <td>Plugins</td>
             <td>
-              <ul class="list-inline plugins">
+              <ul class="list-inline plugins mb-0">
                 <li v-for="plugin in temboard['plugins']" :class="'list-inline-item ' + plugin" style="font-size: 135%">
                   <span class="badge text-bg-light">{{ plugin }}</span>
                 </li>
