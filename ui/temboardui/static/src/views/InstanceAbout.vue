@@ -100,8 +100,8 @@ if (props.discover) {
           <tr>
             <th colspan="2">
               <h3 class="m-1">
-                temBoard Agent {{ temboard["agent_version"]
-                }}<span class="badge text-bg-danger" v-if="temboard['agent_version'] != temboard_version"
+                temBoard Agent {{ temboard["agent_version"] }}
+                <span class="badge text-bg-danger" v-if="temboard['agent_version'] != temboard_version"
                   >new version available</span
                 >
               </h3>
@@ -116,7 +116,7 @@ if (props.discover) {
           <tr v-if="'plugins' in temboard">
             <td>Plugins</td>
             <td>
-              <ul class="list-inline plugins">
+              <ul class="list-inline plugins mb-0">
                 <li v-for="plugin in temboard['plugins']" :class="'list-inline-item ' + plugin" style="font-size: 135%">
                   <span class="badge text-bg-light">{{ plugin }}</span>
                 </li>
