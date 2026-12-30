@@ -100,8 +100,8 @@ if (props.discover) {
           <tr>
             <th colspan="2">
               <h3 class="m-1">
-                temBoard Agent {{ temboard["agent_version"]
-                }}<span class="badge text-bg-danger" v-if="temboard['agent_version'] != temboard_version"
+                temBoard Agent {{ temboard["agent_version"] }}
+                <span class="badge text-bg-danger" v-if="temboard['agent_version'] != temboard_version"
                   >new version available</span
                 >
               </h3>
